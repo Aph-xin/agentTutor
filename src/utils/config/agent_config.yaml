@@ -1,0 +1,105 @@
+# Agent configurations
+agents:
+  teaching_strategy:
+    model: "gpt-4o-mini"  # 使用更强大的模型进行教学策略生成
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "${OPENAI_BASE_URL}"
+    temperature: 0.7
+    max_tokens: 3000
+    description: "Teaching strategy agent for MCTS-based personalized teaching"
+
+  question_generator:
+    model: "gpt-3.5-turbo"  # 问题生成可以使用标准模型
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "${OPENAI_BASE_URL}"
+    temperature: 0.8
+    max_tokens: 2000
+    description: "Question generator agent for creating personalized questions"
+
+  level_evaluator:
+    model: "gpt-3.5-turbo"  # 评估需要更准确的模型 
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "${OPENAI_BASE_URL}"
+    temperature: 0.3  # 更低的温度确保评估一致性
+    max_tokens: 2000
+    description: "Level evaluator agent for assessing student performance"
+
+  taxonomy_solver:
+    model: "gpt-3.5-turbo"  # 分类求解可以使用标准模型
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "${OPENAI_BASE_URL}"
+    temperature: 0.6
+    max_tokens: 1500
+    description: "Taxonomy solver agent for cognitive level classification"
+
+# Student agent configuration
+student:
+  model: "gpt-3.5-turbo"  # 学生使用标准模型
+  api_key: "${OPENAI_API_KEY}"
+  base_url: "${OPENAI_BASE_URL}"
+  temperature: 0.7
+  max_tokens: 2000
+  description: "Student agent for answering questions and learning"
+  
+  # Student embedding configuration
+  embedding:
+    model: "text-embedding-3-large"  
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "${OPENAI_BASE_URL}"
+    description: "Student embedding model for knowledge retrieval"
+
+# vLLM configuration for interactive dialogue
+vllm:
+  model: "dpo-8b"  # 使用DPO训练的模型
+  api_key: "dummy-key"  # vLLM通常不需要API key
+  base_url: "${VLLM_BASE_URL}"  # 默认: http://localhost:8000/v1
+  temperature: 0.7
+  max_tokens: 2048
+  description: "vLLM DPO model for interactive dialogue teaching"
+  
+# Dialogue agent configuration
+dialogue:
+  model: "dpo-8b"  # 使用DPO训练的模型
+  api_key: "dummy-key"
+  base_url: "${VLLM_BASE_URL}"
+  temperature: 0.7
+  max_tokens: 2048
+  enable_rag: true
+  rag_top_k: 3
+  description: "DPO dialogue agent for interactive teaching sessions"
+
+# DPO Model specific configuration
+dpo_model:
+  model_path: "/home/lyx/model/dpo-8b-merged"
+  base_model: "meta-llama/Llama-3.1-8B-Instruct"
+  adapter_type: "lora"
+  model_name: "dpo-8b"
+  description: "DPO fine-tuned model for educational dialogue"
+  deployment:
+    port: 8000
+    host: "0.0.0.0"
+    gpu_memory_utilization: 0.9
+    max_model_len: 4096
+    trust_remote_code: true
+    enable_lora: true
+
+# Default configurations
+defaults:
+  model: "gpt-3.5-turbo"
+  temperature: 0.7
+  max_tokens: 2000
+  base_url: "${OPENAI_BASE_URL}"
+  
+# Model selection guidelines
+model_guidelines:
+  gpt-4o-mini: "Use for complex reasoning tasks like teaching strategy and evaluation"
+  gpt-3.5-turbo: "Use for standard tasks like question generation and student responses"
+  gpt-4o: "Use for most demanding tasks requiring highest accuracy"
+  llama-3.1-8b: "Use for interactive dialogue and conversational teaching"
+  
+# Performance optimization
+optimization:
+  enable_caching: true
+  cache_ttl: 3600  # 1 hour cache
+  retry_attempts: 3
+  timeout: 30  # seconds 
