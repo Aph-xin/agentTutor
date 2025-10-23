@@ -114,4 +114,4 @@ python examples/comprehensive_teaching_demo.py
 
 ## License
 
-MIT License
+This project is licensed under the Academic Research License - see the [LICENSE](LICENSE) file for details.
