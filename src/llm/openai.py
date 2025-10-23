@@ -4,7 +4,7 @@ from .base import BaseLLM
 import os
 import logging
 
-# 禁用httpx和requests的日志
+# Disable httpx and requests logging
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("requests").setLevel(logging.WARNING)
 logging.getLogger("urllib3").setLevel(logging.WARNING)
@@ -23,7 +23,7 @@ class OpenAILLM(BaseLLM):
     ):
         super().__init__(api_key, base_url, model, temperature, **kwargs)
         
-        # 设置代理环境变量
+        # Set proxy environment variables
         if proxy:
             os.environ["HTTPS_PROXY"] = proxy
             os.environ["HTTP_PROXY"] = proxy

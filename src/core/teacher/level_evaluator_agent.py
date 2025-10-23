@@ -298,7 +298,7 @@ class LevelEvaluatorAgent(BaseAgent):
             elif level not in LEARNING_LEVELS:
                 level = "memory"
             
-            # 尝试多种可能的反馈字段
+            # Try multiple possible feedback fields
             feedback_fields = ["feedback", "remarks", "remark", "comment", "evaluation", "assessment"]
             feedback = "No feedback provided"
             
@@ -307,15 +307,15 @@ class LevelEvaluatorAgent(BaseAgent):
                     feedback = str(result[field])
                     break
             
-            # 如果没有找到反馈，尝试从原始文本中提取
+            # If no feedback found, try to extract from original text
             if feedback == "No feedback provided":
-                # 尝试从原始评估文本中提取反馈
+                # Try to extract feedback from original evaluation text
                 import re
                 feedback_patterns = [
                     r'"(?:feedback|remarks|remark|comment|evaluation|assessment)"\s*:\s*"([^"]+)"',
                     r'(?:feedback|remarks|remark|comment|evaluation|assessment)[:\s]+([^"]+)',
-                    r'反馈[：:\s]+([^"]+)',
-                    r'评价[：:\s]+([^"]+)'
+                    r'feedback[:\s]+([^"]+)',
+                    r'evaluation[:\s]+([^"]+)'
                 ]
                 
                 for pattern in feedback_patterns:

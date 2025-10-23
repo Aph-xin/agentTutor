@@ -11,7 +11,7 @@ from src.utils.config.config import (
 from src.utils.config.agent_config import load_agent_config
 
 def main():
-    # 加载智能体配置
+    # Load agent configuration
     agent_config = load_agent_config()
     
     # Initialize configurations
@@ -34,12 +34,12 @@ def main():
     
     # Initialize Knowledge Base
     knowledge_base = KnowledgeBase(
-        txt_file="knowledge_base.txt",
+        txt_file="./data/knowledge/student_init.txt",
         vector_store_config=vector_store_config
     )
     knowledge_base.load_documents()
     
-    # 创建学生档案
+    # Create student profile
     student_profile = StudentProfile(
         initial_level="memory",
         initial_score=0.2,
@@ -50,7 +50,7 @@ def main():
     
     # Initialize Student
     student = Student(
-        llm=teacher.agents["question_generator"].llm,  # 使用teacher中的LLM实例
+        llm=teacher.agents["question_generator"].llm,  # Use LLM instance from teacher
         api_key=agent_config["agents"]["question_generator"]["api_key"],
         base_url=agent_config["agents"]["question_generator"]["base_url"],
         vector_store_config=vector_store_config,
@@ -60,11 +60,11 @@ def main():
         interaction_mode=student_profile.interaction_mode
     )
     
-    # 分解问题
+    # Decompose question
     question = "Can you teach me about Python decorators?"
     sub_goals = teacher.decompose(question)
     
-    # 生成问题
+    # Generate question
     generated_question = teacher.generate_question(
         sub_objectives=sub_goals,
         level="memory",
@@ -76,11 +76,11 @@ def main():
     
     print("\nGenerated question:", generated_question)
     
-    # 学生回答问题
+    # Student answers question
     answer = student.answer_directly(generated_question)
     print("\nStudent's answer:", answer)
     
-    # 教师评估答案
+    # Teacher evaluates answer
     evaluation = teacher.evaluate_level(
         sub_objectives=sub_goals,
         question=generated_question,

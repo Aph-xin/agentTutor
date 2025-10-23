@@ -200,7 +200,7 @@ class ComprehensiveTeachingSession:
             logger.info(f"📚 Knowledge base loaded: {len(documents)} documents")
                 
         except Exception as e:
-            logger.warning(f"⚠️ 知识库初始化失败: {str(e)}")
+            logger.warning(f"⚠️ Knowledge base initialization failed: {str(e)}")
     
     def generate_initial_question(self) -> str:
         """Generate the initial question based on question type and student preferences"""
@@ -261,9 +261,7 @@ class ComprehensiveTeachingSession:
         self.student.update_student_level(updated_level)
         self.teacher.update_teaching_level(self.teacher.improve_level(updated_level))
         
-        # Debug: Log updated levels
-        # logger.info(f"🔄 Updated student level: {self.student.profile.level}, score: {self.student.profile.score:.2f}")
-        # logger.info(f"🔄 Updated teacher level: {self.teacher.teaching_level}, score: {self.teacher.teaching_score:.2f}")
+        # Update levels for teaching
         
         # Generate teaching content using MCTS with teacher knowledge reference
         teaching_inputs = {
@@ -291,7 +289,7 @@ class ComprehensiveTeachingSession:
             if enhanced_content != result.get("summary", ""):
                 result["summary"] = enhanced_content
                 result["multimodal_enhanced"] = True
-                # logger.info("🖼️ 已集成多模态内容到教案")
+                # logger.info("🖼️ Multimodal content integrated into teaching plan")
             else:
                 result["multimodal_enhanced"] = False
         
@@ -341,14 +339,14 @@ class ComprehensiveTeachingSession:
         return result
     
     def conduct_interactive_teaching(self, question: str, answer: str, updated_level: Dict) -> Dict:
-        """使用交互式教学模式进行教学"""
-        logger.info("🎯 启动交互式教学模式")
+        """Conduct teaching using interactive teaching mode"""
+        logger.info("🎯 Starting interactive teaching mode")
         
-        # 更新学生和教师水平
+        # Update student and teacher levels
         self.student.update_student_level(updated_level)
         self.teacher.update_teaching_level(self.teacher.improve_level(updated_level))
         
-        # 生成教学内容
+        # Generate teaching content
         teaching_inputs = {
             "question": question,
             "level": self.teacher.teaching_level,
@@ -360,11 +358,11 @@ class ComprehensiveTeachingSession:
             "teacher_knowledge": self.teacher_knowledge_content if hasattr(self, 'teacher_knowledge_content') else []
         }
         
-        # 使用MCTS生成教学策略
-        logger.info("🌳 生成教学策略...")
+        # Use MCTS to generate teaching strategy
+        logger.info("🌳 Generating teaching strategy...")
         mcts_result = self.teaching_strategy_agent.search(teaching_inputs)
         
-        # 使用交互式教学模式
+        # Use interactive teaching mode
         topic = self.teacher.sub_goals.get("topic", question)
         interactive_content = self.teacher.start_interactive_teaching(
             teaching_content=mcts_result["summary"],
@@ -372,7 +370,7 @@ class ComprehensiveTeachingSession:
             interaction_mode=self.student.profile.interaction_mode
         )
         
-        # 记录对话会话
+        # Record dialogue session
         dialogue_session = {
             "question": question,
             "answer": answer,
@@ -395,20 +393,20 @@ class ComprehensiveTeachingSession:
             logger.info(f"\n🗣️ Starting Interactive Teaching Dialogue (Max {self.dialogue_turns} turns)")
             logger.info("="*60)
             
-            # 使用新的对话系统进行多轮对话
+            # Use new dialogue system for multi-turn conversation
             if self.teacher.dialogue_agent:
-                # 启动学生的对话会话
+                # Start student dialogue session
                 self.student.start_dialogue_session(topic, interactive_content)
                 
-                # 将教学策略内容写入教师context
+                # Write teaching strategy content to teacher context
                 teaching_context = mcts_result["summary"]
                 self.teacher.dialogue_agent.teaching_context = teaching_context
                 self.teacher.dialogue_agent.current_topic = topic
                 
-                # 启动教师对话会话，使用教学策略内容
+                # Start teacher dialogue session with teaching strategy content
                 self.teacher.dialogue_agent.start_dialogue_session(teaching_context, topic)
                 
-                # 使用DialogueAgent进行多轮对话
+                # Use DialogueAgent for multi-turn dialogue
                 dialogue_result = self.teacher.dialogue_agent.conduct_dialogue_with_student(
                     student=self.student,
                     max_turns=self.dialogue_turns,
@@ -500,7 +498,7 @@ class ComprehensiveTeachingSession:
             }
             self.student.brain_agent(student_inputs)
             
-            # 记录知识检索
+            # Record knowledge retrieval
             self.session_data["knowledge_retrieved"].append({
                 "content": interactive_content,
                 "urls": mcts_result.get("urls", []),
@@ -515,22 +513,22 @@ class ComprehensiveTeachingSession:
         }
     
     def process_interactive_dialogue(self, student_input: str) -> str:
-        """处理交互式对话"""
+        """Process interactive dialogue"""
         if not self.teacher.dialogue_agent:
-            logger.warning("⚠️ 对话代理未初始化")
-            return "交互式功能不可用。"
+            logger.warning("⚠️ Dialogue agent not initialized")
+            return "Interactive features not available."
         
-        # 处理学生输入
+        # Process student input
         response = self.teacher.process_student_response(student_input, use_rag=self.enable_knowledge_retrieval)
         
-        # 记录对话
+        # Record dialogue
         dialogue_turn = {
             "student_input": student_input,
             "teacher_response": response,
             "timestamp": time.time()
         }
         
-        # 添加到最近的对话会话
+        # Add to most recent dialogue session
         if self.session_data["dialogue_sessions"]:
             if "dialogue_turns" not in self.session_data["dialogue_sessions"][-1]:
                 self.session_data["dialogue_sessions"][-1]["dialogue_turns"] = []
@@ -539,16 +537,16 @@ class ComprehensiveTeachingSession:
         return response
     
     def generate_follow_up_question(self) -> str:
-        """生成后续问题"""
+        """Generate follow-up question"""
         topic = self.teacher.sub_goals.get("topic", self.student_question)
         return self.teacher.generate_follow_up_question(topic)
     
     def assess_student_understanding(self, student_response: str) -> Dict:
-        """评估学生理解程度"""
+        """Assess student understanding level"""
         return self.teacher.assess_student_understanding(student_response)
     
     def end_interactive_session(self) -> Dict:
-        """结束交互式会话"""
+        """End interactive session"""
         return self.teacher.end_interactive_session()
     
     def _extract_dialogue_content(self, dialogue_turns: List[Dict]) -> str:
@@ -566,22 +564,22 @@ class ComprehensiveTeachingSession:
         return "\n".join(content_parts)
     
     def verify_student_knowledge_base(self) -> Dict:
-        """验证学生知识库中的内容"""
+        """Verify student knowledge base content"""
         try:
             if hasattr(self.student, 'knowledge_retriever'):
-                # 获取知识库统计信息
+                # Get knowledge base statistics
                 stats = {
                     "total_documents": 0,
                     "recent_additions": 0,
                     "knowledge_sources": []
                 }
                 
-                # 检查知识库中的文档数量
+                # Check number of documents in knowledge base
                 if hasattr(self.student.knowledge_retriever, 'get_documents'):
                     documents = self.student.knowledge_retriever.get_documents()
                     stats["total_documents"] = len(documents)
                 
-                # 检查最近添加的知识
+                # Check recently added knowledge
                 if self.session_data.get("knowledge_retrieved"):
                     stats["recent_additions"] = len(self.session_data["knowledge_retrieved"])
                     stats["knowledge_sources"] = list(set([
@@ -630,9 +628,7 @@ class ComprehensiveTeachingSession:
         self.student.update_student_level(task_level)
         self.teacher.update_teaching_level(self.teacher.improve_level(task_level))
         
-        # Debug: Log updated levels after task evaluation
-        #logger.info(f"🔄 Task evaluation - Updated student level: {self.student.profile.level}, score: {self.student.profile.score:.2f}")
-        #logger.info(f"🔄 Task evaluation - Updated teacher level: {self.teacher.teaching_level}, score: {self.teacher.teaching_score:.2f}")
+        # Task evaluation completed
         
         # Track progress if enabled
         if self.enable_progress_tracking:
@@ -658,7 +654,7 @@ class ComprehensiveTeachingSession:
             student_profile=self.student.profile.to_dict()
         )
         
-        # logger.info(f"Next question generated: {next_question}")
+        # Next question generated
         return next_question
     
     def run_session(self) -> None:
@@ -673,7 +669,6 @@ class ComprehensiveTeachingSession:
             logger.info(f"\n🔄 ROUND {round}/{self.rounds}")
             logger.info("="*50)
             logger.info(f"📊 Current student level: {self.student.profile.level}, score: {self.student.profile.score:.2f}")
-            #logger.info(f"📊 Current teacher level: {self.teacher.teaching_level}, score: {self.teacher.teaching_score:.2f}")
             
             # First evaluation
             logger.info("📝 FIRST EVALUATION")
@@ -705,11 +700,11 @@ class ComprehensiveTeachingSession:
             if self.student.profile.interaction_mode == "interactive":
                 self.conduct_interactive_teaching(current_question, student_answer, updated_level)
             elif self.student.profile.interaction_mode == "mixed":
-                # 先进行传统教学，再进行交互式教学
+                # First traditional teaching, then interactive teaching
                 self.conduct_teaching_with_mcts(current_question, student_answer, updated_level)
                 self.conduct_interactive_teaching(current_question, student_answer, updated_level)
             else:
-                # 被动模式（默认）
+                # Passive mode (default)
                 self.conduct_teaching_with_mcts(current_question, student_answer, updated_level)
             
             # Second evaluation
@@ -812,13 +807,13 @@ def setup_environment() -> None:
     
     # Set default base-url if not set
     if not os.getenv("OPENAI_BASE_URL"):
-        os.environ["OPENAI_BASE_URL"] = "http://35.220.164.252:3888/v1"
+        os.environ["OPENAI_BASE_URL"] = "http://your-server:3888/v1"
         logger.info("  • Using default OPENAI_BASE_URL")
     
     # Ensure vLLM env (client should not use 0.0.0.0; use localhost)
     if not os.getenv("VLLM_BASE_URL"):
-        os.environ["VLLM_BASE_URL"] = "http://localhost:8000/v1"
-        logger.info("  • Using default VLLM_BASE_URL=http://localhost:8000/v1")
+        os.environ["VLLM_BASE_URL"] = "http://your-vllm-server:8000/v1"
+        logger.info("  • Using default VLLM_BASE_URL")
     if not os.getenv("VLLM_API_KEY"):
         os.environ["VLLM_API_KEY"] = "dummy-key"
         logger.info("  • Using default VLLM_API_KEY=dummy-key")
@@ -864,8 +859,8 @@ def validate_yaml_config() -> None:
                 logger.info("🔄 PROCESSING MODES:")
                 multimodal_mode = processing_modes.get("multimodal_mode", {})
                 ocr_gpt_mode = processing_modes.get("ocr_gpt_mode", {})
-                logger.info(f"  • 多模态模式: {'启用' if multimodal_mode.get('enabled', True) else '禁用'}")
-                logger.info(f"  • OCR+GPT模式: {'启用' if ocr_gpt_mode.get('enabled', True) else '禁用'}")
+                logger.info(f"  • Multimodal mode: {'Enabled' if multimodal_mode.get('enabled', True) else 'Disabled'}")
+                logger.info(f"  • OCR+GPT mode: {'Enabled' if ocr_gpt_mode.get('enabled', True) else 'Disabled'}")
         
         logger.info("="*50 + "\n")
         
@@ -874,34 +869,34 @@ def validate_yaml_config() -> None:
         logger.info("Using fallback configuration...")
 
 def display_multimodal_mode_info(teacher) -> None:
-    """显示当前多模态处理模式信息"""
+    """Display current multimodal processing mode information"""
     if hasattr(teacher, 'multimodal_agent') and teacher.multimodal_agent:
         logger.info("\n🖼️ MULTIMODAL PROCESSING MODE INFO")
         logger.info("="*50)
         
-        # 显示处理模式配置
+        # Display processing mode configuration
         if hasattr(teacher.multimodal_agent, 'processing_modes'):
             modes = teacher.multimodal_agent.processing_modes
-            logger.info("📋 可用处理模式:")
-            logger.info(f"  • 多模态模式: {'✅ 启用' if modes.get('multimodal_mode', {}).get('enabled', True) else '❌ 禁用'}")
-            logger.info(f"  • OCR+GPT模式: {'✅ 启用' if modes.get('ocr_gpt_mode', {}).get('enabled', True) else '❌ 禁用'}")
+            logger.info("📋 Available processing modes:")
+            logger.info(f"  • Multimodal mode: {'✅ Enabled' if modes.get('multimodal_mode', {}).get('enabled', True) else '❌ Disabled'}")
+            logger.info(f"  • OCR+GPT mode: {'✅ Enabled' if modes.get('ocr_gpt_mode', {}).get('enabled', True) else '❌ Disabled'}")
             
-            # 显示当前选择的模式
+            # Display currently selected mode
             current_mode = os.getenv("MULTIMODAL_PROCESSING_MODE", "auto")
-            logger.info(f"🎯 当前选择模式: {current_mode}")
+            logger.info(f"🎯 Currently selected mode: {current_mode}")
             
             if current_mode == "auto":
-                logger.info("  • 自动模式: 优先使用多模态，失败时回退到OCR+GPT")
+                logger.info("  • Auto mode: Prioritize multimodal, fallback to OCR+GPT on failure")
             elif current_mode == "multimodal":
-                logger.info("  • 多模态模式: 直接使用Qwen2.5-VL-7B-Instruct")
+                logger.info("  • Multimodal mode: Direct use of Qwen2.5-VL-7B-Instruct")
             elif current_mode == "ocr_gpt":
-                logger.info("  • OCR+GPT模式: 使用OCR提取文字，再用GPT分析")
+                logger.info("  • OCR+GPT mode: Use OCR to extract text, then analyze with GPT")
         else:
-            logger.warning("⚠️ 处理模式配置未找到")
+            logger.warning("⚠️ Processing mode configuration not found")
         
         logger.info("="*50 + "\n")
     else:
-        logger.warning("⚠️ 多模态代理未初始化")
+        logger.warning("⚠️ Multimodal agent not initialized")
 
 def create_llm(model_name: str) -> OpenAILLM:
     """Create and return an OpenAI LLM instance using YAML configuration"""
@@ -951,7 +946,7 @@ def create_teacher(knowledge_base=None) -> Teacher:
     )
     
     # Initialize dialogue agent to use vLLM explicitly (align with dpo_teaching_demo)
-    vllm_base_url = os.getenv("VLLM_BASE_URL", "http://localhost:8000/v1")
+    vllm_base_url = os.getenv("VLLM_BASE_URL", "http://your-vllm-server:8000/v1")
     vllm_api_key = os.getenv("VLLM_API_KEY", "dummy-key")
     logger.info(f"🤖 Using vLLM for dialogue: base_url={vllm_base_url}")
     dpo_client = VLLMClient(
@@ -1062,9 +1057,9 @@ def main():
     # Validate YAML configuration
     validate_yaml_config()
     
-    # 多模态处理模式配置
+    # Multimodal processing mode configuration
     MULTIMODAL_PROCESSING_MODE = os.getenv("MULTIMODAL_PROCESSING_MODE", "multimodal")  # auto, multimodal, ocr_gpt
-    logger.info(f"🖼️ 多模态处理模式: {MULTIMODAL_PROCESSING_MODE}")
+    logger.info(f"🖼️ Multimodal processing mode: {MULTIMODAL_PROCESSING_MODE}")
     
     # Create components using YAML configuration
     logger.info("🔧 Creating components using YAML configuration...")
@@ -1094,49 +1089,49 @@ def main():
         
         for file_path in multimodal_files:
             if os.path.exists(file_path):
-                logger.info(f"📁 处理多模态文件: {file_path}")
+                logger.info(f"📁 Processing multimodal file: {file_path}")
                 
-                # 根据模式执行：multimodal → 图片走多模态；PDF 走本地解析
-                # ocr_gpt → 图片OCR + GPT；PDF解析 + GPT
+                # Execute based on mode: multimodal → images use multimodal; PDF uses local parsing
+                # ocr_gpt → image OCR + GPT; PDF parsing + GPT
                 try:
                     if not hasattr(teacher, 'multimodal_agent') or not teacher.multimodal_agent:
-                        logger.warning("⚠️ 多模态代理未初始化，跳过该文件")
+                        logger.warning("⚠️ Multimodal agent not initialized, skipping file")
                         continue
                     mm_agent = teacher.multimodal_agent
                     mm_proc = getattr(mm_agent, 'multimodal_processor', None)
                     if not mm_proc:
-                        logger.warning("⚠️ 多模态处理器未初始化，跳过该文件")
+                        logger.warning("⚠️ Multimodal processor not initialized, skipping file")
                         continue
                     
-                    # 确保备用LLM存在
+                    # Ensure fallback LLM exists
                     fallback_llm = getattr(mm_agent.multimodal_client, 'fallback_llm', None)
                     if not fallback_llm:
                         from src.llm.openai import OpenAILLM
                         fallback_llm = OpenAILLM(
                             api_key=os.getenv("OPENAI_API_KEY", "dummy-key"),
-                            base_url=os.getenv("OPENAI_BASE_URL", "http://localhost:8000/v1"),
+                            base_url=os.getenv("OPENAI_BASE_URL", "http://your-server:8000/v1"),
                             model=os.getenv("OPENAI_FALLBACK_MODEL", "gpt-3.5-turbo")
                         )
                         mm_agent.multimodal_client.fallback_llm = fallback_llm
-                        logger.info("✅ 已配置备用LLM用于OCR/PDF总结")
+                        logger.info("✅ Fallback LLM configured for OCR/PDF summarization")
                     
                     lower = file_path.lower()
                     summary_content = ""
                     
                     if MULTIMODAL_PROCESSING_MODE == "multimodal" and not lower.endswith('.pdf'):
-                        # 图片走多模态端点（与 test 脚本一致）
+                        # Images use multimodal endpoint (consistent with test script)
                         mm_result = mm_agent.analyze_with_configured_mode(
                             image_path=file_path,
-                            prompt="请分析这个教学材料的内容，提取关键知识点和教学要点",
+                            prompt="Please analyze this teaching material content, extract key knowledge points and teaching highlights",
                             preferred_mode="multimodal"
                         )
                         if mm_result.get("success"):
                             summary_content = mm_result.get("result", "")
                         else:
-                            logger.warning(f"⚠️ 多模态分析失败，改用OCR+GPT: {file_path}")
+                            logger.warning(f"⚠️ Multimodal analysis failed, switching to OCR+GPT: {file_path}")
                     
                     if not summary_content:
-                        # PDF 或多模态失败时：本地解析 + GPT
+                        # When PDF or multimodal fails: local parsing + GPT
                         extracted_text = ""
                         if lower.endswith('.pdf'):
                             try:
@@ -1144,29 +1139,29 @@ def main():
                                 if isinstance(pdf_res, dict) and pdf_res.get("success"):
                                     extracted_text = pdf_res.get("extracted_text", "")
                                 else:
-                                    logger.warning(f"⚠️ PDF提取失败: {file_path}")
+                                    logger.warning(f"⚠️ PDF extraction failed: {file_path}")
                             except Exception as e:
-                                logger.warning(f"❌ PDF处理失败 {file_path}: {str(e)}")
+                                logger.warning(f"❌ PDF processing failed {file_path}: {str(e)}")
                         else:
                             try:
                                 ocr_res = mm_proc.ocr_processor.extract_text_from_image(file_path)
                                 if isinstance(ocr_res, dict) and ocr_res.get("success"):
                                     extracted_text = ocr_res.get("extracted_text", "")
                                 else:
-                                    logger.warning(f"⚠️ OCR提取失败: {file_path}")
+                                    logger.warning(f"⚠️ OCR extraction failed: {file_path}")
                             except Exception as e:
-                                logger.warning(f"❌ OCR处理失败 {file_path}: {str(e)}")
+                                logger.warning(f"❌ OCR processing failed {file_path}: {str(e)}")
                         
                         if extracted_text:
                             prompt = (
-                                "请基于以下教学资料文字，提取‘关键知识点’、‘重要术语/定义’、‘示例/步骤要点’，"
-                                "并生成适合教师参考的要点式总结（不超过300字）：\n\n"
-                                f"资料文字：\n{extracted_text}\n\n"
+                                "Based on the following teaching material text, extract 'key knowledge points', 'important terms/definitions', 'examples/step highlights', "
+                                "and generate a concise summary suitable for teacher reference (no more than 300 words):\n\n"
+                                f"Material text:\n{extracted_text}\n\n"
                             )
                             try:
                                 summary_content = fallback_llm.generate(prompt)
                             except Exception as e:
-                                logger.warning(f"⚠️ 备用LLM生成总结失败: {str(e)}")
+                                logger.warning(f"⚠️ Fallback LLM summary generation failed: {str(e)}")
                                 summary_content = extracted_text[:800]
                     
                     if summary_content:
@@ -1176,26 +1171,26 @@ def main():
                             "mode_used": "ocr_gpt",
                             "type": "teacher_reference"
                         })
-                        logger.info(f"✅ 已生成教师参考文本(ocr/pdf+gpt): {file_path}")
+                        logger.info(f"✅ Generated teacher reference text (ocr/pdf+gpt): {file_path}")
                     else:
-                        logger.warning(f"⚠️ 未生成教师参考文本: {file_path}")
+                        logger.warning(f"⚠️ Failed to generate teacher reference text: {file_path}")
                 except Exception as e:
-                    logger.warning(f"⚠️ 教师参考生成异常: {file_path} - {str(e)}")
+                    logger.warning(f"⚠️ Teacher reference generation exception: {file_path} - {str(e)}")
         
-        # 保存处理后的多模态内容作为教师参考
+        # Save processed multimodal content as teacher reference
         if processed_multimodal_content:
             teacher_reference_file = "./data/knowledge/teacher_multimodal_reference.txt"
             with open(teacher_reference_file, 'w', encoding='utf-8') as f:
-                f.write("# 教师多模态参考材料\n\n")
+                f.write("# Teacher Multimodal Reference Materials\n\n")
                 for i, content in enumerate(processed_multimodal_content, 1):
-                    f.write(f"## 材料 {i}: {os.path.basename(content['file_path'])}\n")
-                    f.write(f"**处理模式**: {content['mode_used']}\n")
-                    f.write(f"**内容**:\n{content['content']}\n\n")
-            logger.info(f"📚 教师多模态参考材料已保存: {teacher_reference_file}")
+                    f.write(f"## Material {i}: {os.path.basename(content['file_path'])}\n")
+                    f.write(f"**Processing Mode**: {content['mode_used']}\n")
+                    f.write(f"**Content**:\n{content['content']}\n\n")
+            logger.info(f"📚 Teacher multimodal reference materials saved: {teacher_reference_file}")
         
         # Get knowledge base statistics
         stats = knowledge_base.get_statistics()
-        logger.info(f"📊 知识库统计: 总文档={stats['total_documents']}, 多模态文档={stats['multimodal_documents']}")
+        logger.info(f"📊 Knowledge base statistics: Total documents={stats['total_documents']}, Multimodal documents={stats['multimodal_documents']}")
     
     # Create student with student-specific LLM
     student = create_student()
@@ -1211,7 +1206,7 @@ def main():
     # Teacher knowledge files (for teaching strategy reference)
     teacher_knowledge_files = [
         "./data/knowledge/python_basics.txt",
-        "./data/knowledge/teacher_multimodal_reference.txt",  # 多模态参考材料
+        "./data/knowledge/teacher_multimodal_reference.txt",  # Multimodal reference materials
         # Add more teacher knowledge files here
     ]
     

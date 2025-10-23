@@ -1,7 +1,7 @@
 # Agent configurations
 agents:
   teaching_strategy:
-    model: "gpt-4o-mini"  # 使用更强大的模型进行教学策略生成
+    model: "gpt-4o-mini"  # Use more powerful model for teaching strategy generation
     api_key: "${OPENAI_API_KEY}"
     base_url: "${OPENAI_BASE_URL}"
     temperature: 0.7
@@ -9,32 +9,32 @@ agents:
     description: "Teaching strategy agent for MCTS-based personalized teaching"
 
   question_generator:
-    model: "gpt-3.5-turbo"  # 问题生成可以使用标准模型
+    model: "gpt-3.5-turbo"  # Question generation can use standard model
     api_key: "${OPENAI_API_KEY}"
     base_url: "${OPENAI_BASE_URL}"
-    temperature: 0.8
+    temperature: 0.7
     max_tokens: 2000
     description: "Question generator agent for creating personalized questions"
 
   level_evaluator:
-    model: "gpt-3.5-turbo"  # 评估需要更准确的模型 
+    model: "gpt-3.5-turbo"  # Evaluation needs more accurate model
     api_key: "${OPENAI_API_KEY}"
     base_url: "${OPENAI_BASE_URL}"
-    temperature: 0.3  # 更低的温度确保评估一致性
+    temperature: 0.3  # Lower temperature ensures evaluation consistency
     max_tokens: 2000
     description: "Level evaluator agent for assessing student performance"
 
   taxonomy_solver:
-    model: "gpt-3.5-turbo"  # 分类求解可以使用标准模型
+    model: "gpt-3.5-turbo"  # Taxonomy solving can use standard model
     api_key: "${OPENAI_API_KEY}"
     base_url: "${OPENAI_BASE_URL}"
-    temperature: 0.6
+    temperature: 0.7
     max_tokens: 1500
     description: "Taxonomy solver agent for cognitive level classification"
 
 # Student agent configuration
 student:
-  model: "gpt-3.5-turbo"  # 学生使用标准模型
+  model: "gpt-3.5-turbo"  # Student uses standard model
   api_key: "${OPENAI_API_KEY}"
   base_url: "${OPENAI_BASE_URL}"
   temperature: 0.7
@@ -50,16 +50,16 @@ student:
 
 # vLLM configuration for interactive dialogue
 vllm:
-  model: "dpo-8b"  # 使用DPO训练的模型
-  api_key: "dummy-key"  # vLLM通常不需要API key
-  base_url: "${VLLM_BASE_URL}"  # 默认: http://localhost:8000/v1
+  model: "dpo-8b"  # Use DPO trained model
+  api_key: "dummy-key"  # vLLM usually doesn't need API key
+  base_url: "${VLLM_BASE_URL}"  # Default: http://localhost:8000/v1
   temperature: 0.7
   max_tokens: 2048
   description: "vLLM DPO model for interactive dialogue teaching"
   
 # Dialogue agent configuration
 dialogue:
-  model: "dpo-8b"  # 使用DPO训练的模型
+  model: "dpo-8b"  # Use DPO trained model
   api_key: "dummy-key"
   base_url: "${VLLM_BASE_URL}"
   temperature: 0.7
@@ -70,7 +70,7 @@ dialogue:
 
 # DPO Model specific configuration
 dpo_model:
-  model_path: "/home/lyx/model/dpo-8b-merged"
+  model_path: "/path/to/model/dpo-8b-merged"
   base_model: "meta-llama/Llama-3.1-8B-Instruct"
   adapter_type: "lora"
   model_name: "dpo-8b"

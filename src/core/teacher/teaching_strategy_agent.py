@@ -21,22 +21,22 @@ from typing_extensions import TypedDict
 logger = logging.getLogger(__name__)
 
 class Reflection(BaseModel):
-    """反思模型，用于评估候选答案的质量"""
+    """Reflection model for evaluating candidate answer quality"""
     reflections: str = Field(
-        description="对教学内容的批判和反思，基于学生的问题和水平，评估其充分性、冗余性和整体质量。"
+        description="Critical reflection on teaching content, evaluating its adequacy, redundancy and overall quality based on student's questions and level."
     )
     score: int = Field(
-        description="候选答案质量的评分，范围0-10。",
+        description="Score for candidate answer quality, range 0-10.",
         ge=0,
         le=10,
     )
     found_solution: bool = Field(
-        description="响应是否完全解决了学生的问题或任务。"
+        description="Whether the response completely solves the student's problem or task."
     )
 
     def as_message(self):
         return HumanMessage(
-            content=f"推理: {self.reflections}\n评分: {self.score}"
+            content=f"Reasoning: {self.reflections}\nScore: {self.score}"
         )
 
     @property
@@ -44,7 +44,7 @@ class Reflection(BaseModel):
         return self.score / 10.0
 
 class Node:
-    """MCTS树节点"""
+    """MCTS tree node"""
     def __init__(
         self,
         messages: list[BaseMessage],
@@ -71,30 +71,30 @@ class Node:
 
     @property
     def is_solved(self):
-        """如果存在任何解决方案，我们可以结束搜索"""
+        """If any solution exists, we can end the search"""
         return self._is_solved
 
     @property
     def is_terminal(self):
-        """检查节点是否为终端节点"""
+        """Check if node is terminal"""
         return len(self.children) == 0
 
     @property
     def best_child_score(self):
-        """获取最佳子节点的分数"""
+        """Get best child node score"""
         if not self.children:
             return 0
         return max(child.value / (child.visits + 1e-8) for child in self.children)
 
     @property
     def height(self) -> int:
-        """获取树的高度"""
+        """Get tree height"""
         if not self.children:
             return 1
         return 1 + max(child.height for child in self.children)
 
     def upper_confidence_bound(self, exploration_weight=1):
-        """计算UCB1值，用于选择最佳子节点"""
+        """Calculate UCB1 value for selecting best child node"""
         if self.visits == 0:
             return float('inf')
         exploitation = self.value / self.visits
@@ -102,7 +102,7 @@ class Node:
         return exploitation + exploration
 
     def backpropagate(self, reward: float):
-        """反向传播奖励值"""
+        """Backpropagate reward value"""
         node = self
         while node is not None:
             node.visits += 1
@@ -110,13 +110,13 @@ class Node:
             node = node.parent
 
     def get_messages(self, include_reflections: bool = True):
-        """获取消息列表"""
+        """Get message list"""
         if include_reflections and self.reflection:
             return self.messages + [self.reflection.as_message()]
         return self.messages
 
     def get_trajectory(self, include_reflections: bool = True) -> list[BaseMessage]:
-        """获取从根节点到当前节点的轨迹"""
+        """Get trajectory from root to current node"""
         trajectory = []
         node = self
         while node is not None:
@@ -125,7 +125,7 @@ class Node:
         return trajectory
 
     def _get_all_children(self):
-        """获取所有子节点"""
+        """Get all child nodes"""
         children = []
         for child in self.children:
             children.append(child)
@@ -133,7 +133,7 @@ class Node:
         return children
 
     def get_best_solution(self):
-        """获取最佳解决方案"""
+        """Get best solution"""
         if self.is_solved:
             return self
         if not self.children:
@@ -141,14 +141,14 @@ class Node:
         return max(self.children, key=lambda c: c.value / (c.visits + 1e-8)).get_best_solution()
 
     def _mark_tree_as_solved(self):
-        """将树标记为已解决"""
+        """Mark tree as solved"""
         node = self
         while node is not None:
             node._is_solved = True
             node = node.parent
 
 class TreeState(TypedDict):
-    """树状态类型定义"""
+    """Tree state type definition"""
     root: Node
     question: str
     level: str
@@ -263,7 +263,7 @@ class TeachingStrategyAgent(BaseAgent):
         """Create expansion chain for generating teaching content"""
         def expansion_chain(state: TreeState, config: RunnableConfig):
             try:
-                # 格式化 sub_goals
+                # Format sub_goals
                 sub_goals_str = state["sub_goals"]
                 if isinstance(sub_goals_str, dict):
                     sub_goals_str = str(sub_goals_str)
@@ -369,7 +369,7 @@ class TeachingStrategyAgent(BaseAgent):
         Returns:
             Dictionary containing integrated teaching content
         """
-        # 处理教师知识文件
+        # Process teacher knowledge files
         teacher_knowledge_text = ""
         if teacher_knowledge:
             teacher_knowledge_text = "\n\n".join([
@@ -415,11 +415,11 @@ class TeachingStrategyAgent(BaseAgent):
         
         # Generate integrated content
         try:
-            # 确保 mcts_results 是字典格式
+            # Ensure mcts_results is dictionary format
             if not isinstance(mcts_results, dict):
                 mcts_results = {"summary": str(mcts_results), "urls": []}
             
-            # 确保有必要的键
+            # Ensure necessary keys exist
             if "summary" not in mcts_results:
                 mcts_results["summary"] = "No summary available"
             if "urls" not in mcts_results:
@@ -502,14 +502,14 @@ class TeachingStrategyAgent(BaseAgent):
                 else:
                     logger.warning(f"⚠️ MCTS Search returned empty result on attempt {attempt + 1}")
                     if attempt < max_retries - 1:
-                        retry_delay = (attempt + 1) * 2  # 递增延迟：2s, 4s, 6s
+                        retry_delay = (attempt + 1) * 2  # Incremental delay: 2s, 4s, 6s
                         logger.info(f"🔄 Retrying MCTS Search in {retry_delay}s...")
                         time.sleep(retry_delay)
                         continue
             except Exception as e:
                 logger.error(f"❌ MCTS Search failed on attempt {attempt + 1}: {str(e)}")
                 if attempt < max_retries - 1:
-                    retry_delay = (attempt + 1) * 2  # 递增延迟：2s, 4s, 6s
+                    retry_delay = (attempt + 1) * 2  # Incremental delay: 2s, 4s, 6s
                     logger.info(f"🔄 Retrying MCTS Search in {retry_delay}s...")
                     time.sleep(retry_delay)
                     continue
@@ -532,49 +532,39 @@ class TeachingStrategyAgent(BaseAgent):
         Execute the actual search logic
         """
         try:
-            # 验证输入参数
+            # Validate input parameters
             required_keys = ["question", "level", "level_score", "sub_goals", "answer"]
             for key in required_keys:
                 if key not in inputs:
                     raise ValueError(f"Missing required input: {key}")
             
-            logger.debug(f"🔍 MCTS Search inputs: question='{inputs['question'][:50]}...', level={inputs['level']}, score={inputs['level_score']}")
-            # 首先使用 Tavily 搜索获取相关资源
+            # First use Tavily search to get relevant resources
             search_results = []
             if self.tavily_tool:
                 try:
                     search_query = f"python {inputs['question']} tutorial documentation examples"
-                    logger.debug(f"🔍 Tavily search query: {search_query}")
                     search_results = self.tavily_tool.invoke({"query": search_query})
-                    logger.debug(f"🔍 Tavily search results type: {type(search_results)}")
-                    logger.debug(f"🔍 Tavily search results: {search_results}")
-                    
-                    # 检查 search_results 的结构
-                    if search_results:
-                        logger.debug(f"🔍 First result type: {type(search_results[0])}")
-                        logger.debug(f"🔍 First result content: {search_results[0]}")
                 except Exception as e:
                     logger.warning(f"Tavily search failed: {str(e)}")
-                    logger.debug(f"🔍 Tavily search exception details: {type(e).__name__}: {str(e)}")
 
-            # 格式化 sub_goals
+            # Format sub_goals
             sub_goals_input = inputs["sub_goals"]
             if isinstance(sub_goals_input, dict):
-                # 如果是字典，转换为格式化的字符串
+                # If it's a dictionary, convert to formatted string
                 sub_goals_str = "\n".join([
                     f"{level.upper()}: {', '.join(objectives)}"
                     for level, objectives in sub_goals_input.items()
                     if objectives
                 ])
             elif isinstance(sub_goals_input, list):
-                # 如果是列表，转换为字符串
+                # If it's a list, convert to string
                 sub_goals_str = "\n".join(str(item) for item in sub_goals_input)
             elif isinstance(sub_goals_input, str):
                 sub_goals_str = sub_goals_input
             else:
                 sub_goals_str = str(sub_goals_input)
             
-            # 创建初始状态（不使用教师知识文件）
+            # Create initial state (without using teacher knowledge file)
             initial_response = self.llm.chat(
                 self.teaching_prompt.format_messages(
                     question=inputs["question"],
@@ -583,11 +573,11 @@ class TeachingStrategyAgent(BaseAgent):
                     sub_goals=sub_goals_str,
                     answer=inputs["answer"],
                     gt_answer=inputs.get("gt_answer", "Not provided"),
-                    teacher_knowledge=""  # 在搜索阶段不使用教师知识文件
+                    teacher_knowledge=""  # Don't use teacher knowledge file in search phase
                 )
             )
             
-            # 提取搜索结果中的URLs
+            # Extract URLs from search results
             urls = []
             if search_results:
                 logger.debug(f"🔍 Processing {len(search_results)} search results")
@@ -599,7 +589,7 @@ class TeachingStrategyAgent(BaseAgent):
                                 urls.append(result['url'])
                                 logger.debug(f"🔍 Added URL: {result['url']}")
                         elif isinstance(result, str):
-                            # 如果是字符串，可能包含URL，尝试提取
+                            # If it's a string, it might contain URLs, try to extract
                             import re
                             url_pattern = r'https?://[^\s<>"{}|\\^`\[\]]+'
                             found_urls = re.findall(url_pattern, result)
@@ -613,32 +603,32 @@ class TeachingStrategyAgent(BaseAgent):
                 
                 logger.debug(f"🔍 Final URLs: {urls}")
             
-            # 创建初始反思
+            # Create initial reflection
             initial_reflection = self.reflection_chain({
                 "question": inputs["question"],
                 "level": inputs["level"],
                 "level_score": inputs["level_score"],
-                "sub_goals": sub_goals_str,  # 使用格式化后的字符串
+                "sub_goals": sub_goals_str,  # Use formatted string
                 "answer": inputs["answer"],
                 "gt_answer": inputs.get("gt_answer", "Not provided"),
                 "candidate": initial_response
             })
             
-            # 创建根节点
+            # Create root node
             root = Node([AIMessage(content=initial_response)], initial_reflection)
             
-            # 创建初始状态
+            # Create initial state
             state = TreeState(
                 root=root,
                 question=inputs["question"],
                 level=inputs["level"],
                 level_score=inputs["level_score"],
-                sub_goals=sub_goals_str,  # 使用格式化后的字符串
+                sub_goals=sub_goals_str,  # Use formatted string
                 gt_answer=inputs.get("gt_answer", "Not provided"),
                 answer=inputs["answer"]
             )
             
-            # 执行MCTS搜索
+            # Execute MCTS search
             max_iterations = 3
             for _ in range(max_iterations):
                 if not self.should_loop(state):
@@ -648,12 +638,12 @@ class TeachingStrategyAgent(BaseAgent):
                 selected_node = selection["node"]
                 state = self.expand(state, {})
             
-            # 获取最佳解决方案
+            # Get best solution
             best_node = state["root"].get_best_solution()
             best_trajectory = best_node.get_trajectory(include_reflections=False)
             content = best_trajectory[-1].content
             
-            # 清理和格式化输出
+            # Clean and format output
             try:
                 output = json.loads(content)
             except json.JSONDecodeError:
@@ -665,40 +655,40 @@ class TeachingStrategyAgent(BaseAgent):
             
             formatted_output = self.format_output(output)
             
-            # 确保包含搜索获取的URLs
+            # Ensure URLs from search are included
             if urls:
                 formatted_output["urls"] = list(set(formatted_output.get("urls", []) + urls))
             
-            # 从内容中提取额外的URLs
+            # Extract additional URLs from content
             content_urls = self._extract_urls(formatted_output["summary"])
             if content_urls:
                 formatted_output["urls"] = list(set(formatted_output["urls"] + content_urls))
             
-            # 集成教学内容
-            # 确保 sub_goals 是列表格式
+            # Integrate teaching content
+            # Ensure sub_goals is in list format
             sub_goals_input = inputs["sub_goals"]
             if isinstance(sub_goals_input, dict):
-                # 如果是字典，提取所有值并格式化
+                # If it's a dictionary, extract all values and format
                 sub_goals_list = []
                 for level, objectives in sub_goals_input.items():
                     if objectives and isinstance(objectives, list):
-                        # 过滤掉无效的目标
+                        # Filter out invalid objectives
                         valid_objectives = [obj for obj in objectives if obj and len(str(obj).strip()) > 2]
                         sub_goals_list.extend([f"{level}: {obj}" for obj in valid_objectives])
             elif isinstance(sub_goals_input, list):
-                # 过滤掉无效的条目
+                # Filter out invalid entries
                 sub_goals_list = []
                 for item in sub_goals_input:
                     if item and len(str(item).strip()) > 2:
                         sub_goals_list.append(str(item))
             elif isinstance(sub_goals_input, str):
-                # 如果是字符串，分割成列表
+                # If it's a string, split into list
                 sub_goals_list = [sub_goals_input] if len(sub_goals_input.strip()) > 2 else []
             else:
-                # 其他类型，转换为列表
+                # Other types, convert to list
                 sub_goals_list = [str(sub_goals_input)] if len(str(sub_goals_input).strip()) > 2 else []
             
-            # 进一步过滤 sub_goals，移除单个字符或无效条目
+            # Further filter sub_goals, remove single characters or invalid entries
             filtered_sub_goals = []
             for goal in sub_goals_list:
                 if (isinstance(goal, str) and 
@@ -710,11 +700,11 @@ class TeachingStrategyAgent(BaseAgent):
             sub_goals_list = filtered_sub_goals
             logger.debug(f"🔍 Filtered sub_goals: {sub_goals_list}")
             
-            # 确保 formatted_output 是字典格式
+            # Ensure formatted_output is dictionary format
             if not isinstance(formatted_output, dict):
                 formatted_output = {"summary": str(formatted_output), "urls": []}
             
-            # 获取教师知识文件
+            # Get teacher knowledge files
             teacher_knowledge = inputs.get("teacher_knowledge", [])
             
             integrated_content = self.integrate_teaching_content(
@@ -725,7 +715,7 @@ class TeachingStrategyAgent(BaseAgent):
                 teacher_knowledge=teacher_knowledge
             )
             
-            # 确保最终输出包含所有URLs
+            # Ensure final output contains all URLs
             if urls or content_urls:
                 integrated_content["urls"] = list(set(integrated_content.get("urls", []) + urls + content_urls))
             
@@ -751,30 +741,30 @@ class TeachingStrategyAgent(BaseAgent):
         Returns:
             List of extracted URLs
         """
-        # 更新URL匹配模式以包含更多常见的URL格式
+        # Update URL matching patterns to include more common URL formats
         url_patterns = [
-            # 标准URL格式
+            # Standard URL format
             r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\\(\\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+',
-            # Python文档链接
+            # Python documentation links
             r'docs\.python\.org/[0-9.]+/[a-zA-Z0-9/_-]+',
-            # GitHub链接
+            # GitHub links
             r'github\.com/[a-zA-Z0-9/_-]+',
-            # ReadTheDocs链接
+            # ReadTheDocs links
             r'[a-zA-Z0-9-]+\.readthedocs\.io/[a-zA-Z0-9/_-]+',
-            # Stack Overflow链接
+            # Stack Overflow links
             r'stackoverflow\.com/[a-zA-Z0-9/_-]+'
         ]
         
         urls = []
         for pattern in url_patterns:
             found_urls = re.findall(pattern, content, re.IGNORECASE)
-            # 确保所有URL都有协议前缀
+            # Ensure all URLs have protocol prefix
             for url in found_urls:
                 if not url.startswith(('http://', 'https://')):
                     url = 'https://' + url
                 urls.append(url)
         
-        return list(set(urls))  # 去重
+        return list(set(urls))  # Remove duplicates
 
     def update_teaching_level(self, level_json: Dict) -> None:
         """

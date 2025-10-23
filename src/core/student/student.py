@@ -166,9 +166,9 @@ class Student:
         # Update session statistics
         self.current_dialogue_session["turns"] += 1
         
-        # 简化学生回应日志
+        # Simplify student response logging
         response_preview = student_response[:80] + "..." if len(student_response) > 80 else student_response
-        logger.info(f"🎓 学生回应: {response_preview}")
+        logger.info(f"🎓 Student response: {response_preview}")
         return student_response
     
     def _generate_contextual_response(self, teacher_message: str) -> str:

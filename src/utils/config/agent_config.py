@@ -20,9 +20,9 @@ def load_agent_config() -> Dict:
         with open(config_path, "r") as f:
             config = yaml.safe_load(f)
             
-        # 替换环境变量
+        # Replace environment variables
         def replace_env_vars(obj):
-            """递归替换环境变量"""
+            """Recursively replace environment variables"""
             if isinstance(obj, dict):
                 for key, value in obj.items():
                     obj[key] = replace_env_vars(value)
@@ -35,7 +35,7 @@ def load_agent_config() -> Dict:
                 return env_value
             return obj
         
-        # 处理所有配置部分
+        # Process all configuration sections
         config = replace_env_vars(config)
         
         return config

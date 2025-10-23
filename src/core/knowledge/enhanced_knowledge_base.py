@@ -13,7 +13,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 class EnhancedKnowledgeBase(IKnowledgeBase):
-    """增强版知识库，支持向量搜索和多模态内容"""
+    """Enhanced knowledge base supporting vector search and multimodal content"""
     
     def __init__(
         self,
@@ -27,7 +27,7 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
         self.persist_directory = persist_directory
         self.collection_name = collection_name
         
-        # 文档存储
+        # Document storage
         self.docs = []
         self.doc_splits = []
         self.text_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
@@ -35,16 +35,16 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
             chunk_overlap=self.config.chunk_overlap,
         )
         
-        # 向量存储
+        # Vector storage
         self.embedding_model = OpenAIEmbeddings()
         self.vectorstore = None
         self.retriever = None
         
-        # 初始化向量存储
+        # Initialize vector storage
         self._init_vectorstore()
     
     def _init_vectorstore(self):
-        """初始化向量存储"""
+        """Initialize vector storage"""
         try:
             os.makedirs(self.persist_directory, exist_ok=True)
             self.vectorstore = Chroma(
@@ -56,64 +56,64 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
                 search_type="similarity",
                 search_kwargs={"k": 4}
             )
-            logger.info(f"✅ 向量存储初始化成功: {self.persist_directory}")
+            logger.info(f"✅ Vector storage initialized successfully: {self.persist_directory}")
         except Exception as e:
-            logger.error(f"❌ 向量存储初始化失败: {str(e)}")
+            logger.error(f"❌ Vector storage initialization failed: {str(e)}")
             self.vectorstore = None
             self.retriever = None
     
     def load_documents(self) -> None:
-        """加载文档到知识库"""
+        """Load documents into knowledge base"""
         try:
-            # 加载原始文档
+            # Load original documents
             loader = TextLoader(self.txt_file)
             self.docs = loader.load()
             self.doc_splits = self.text_splitter.split_documents(self.docs)
             
-            # 添加到向量存储
+            # Add to vector storage
             if self.vectorstore and self.doc_splits:
                 self.vectorstore.add_documents(self.doc_splits)
-                logger.info(f"✅ 已加载 {len(self.docs)} 个文档到知识库")
+                logger.info(f"✅ Loaded {len(self.docs)} documents into knowledge base")
             
         except Exception as e:
-            logger.error(f"❌ 文档加载失败: {str(e)}")
+            logger.error(f"❌ Document loading failed: {str(e)}")
     
     def similarity_search(self, query: str, k: int = 4) -> List[Document]:
-        """相似性搜索"""
+        """Similarity search"""
         if not self.retriever:
-            logger.warning("⚠️ 向量存储未初始化，无法进行相似性搜索")
+            logger.warning("⚠️ Vector storage not initialized, cannot perform similarity search")
             return []
         
         try:
             results = self.retriever.invoke(query, k=k)
-            logger.info(f"🔍 相似性搜索完成: 查询='{query[:50]}...', 结果数={len(results)}")
+            logger.info(f"🔍 Similarity search completed: query='{query[:50]}...', results={len(results)}")
             return results
         except Exception as e:
-            logger.error(f"❌ 相似性搜索失败: {str(e)}")
+            logger.error(f"❌ Similarity search failed: {str(e)}")
             return []
     
     def retrieve_documents(self, query: str, top_k: int = 3) -> List[Document]:
-        """检索相关文档（别名方法）"""
+        """Retrieve relevant documents (alias method)"""
         return self.similarity_search(query, k=top_k)
     
     def add_document(self, content: str, metadata: Optional[Dict] = None) -> None:
-        """添加新文档到知识库"""
+        """Add new document to knowledge base"""
         try:
-            # 创建文档
+            # Create document
             doc = Document(page_content=content, metadata=metadata or {})
             self.docs.append(doc)
             
-            # 分割文档
+            # Split document
             splits = self.text_splitter.split_documents([doc])
             self.doc_splits.extend(splits)
             
-            # 添加到向量存储
+            # Add to vector storage
             if self.vectorstore and splits:
                 self.vectorstore.add_documents(splits)
-                logger.info(f"✅ 已添加文档到知识库: {len(splits)} 个片段")
+                logger.info(f"✅ Document added to knowledge base: {len(splits)} fragments")
             
         except Exception as e:
-            logger.error(f"❌ 添加文档失败: {str(e)}")
+            logger.error(f"❌ Failed to add document: {str(e)}")
     
     def add_multimodal_content(
         self, 
@@ -122,7 +122,7 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
         content_type: str = "multimodal",
         topic: str = ""
     ) -> None:
-        """添加多模态内容到知识库"""
+        """Add multimodal content to knowledge base"""
         metadata = {
             "source": source_file,
             "type": content_type,
@@ -130,59 +130,59 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
             "is_multimodal": True
         }
         self.add_document(content, metadata)
-        logger.info(f"✅ 已添加多模态内容: {source_file} ({content_type})")
+        logger.info(f"✅ Multimodal content added: {source_file} ({content_type})")
     
     def search_by_topic(self, topic: str, k: int = 4) -> List[Document]:
-        """按主题搜索文档"""
+        """Search documents by topic"""
         if not self.retriever:
             return []
         
         try:
-            # 构建主题搜索查询
-            query = f"主题: {topic}"
+            # Build topic search query
+            query = f"Topic: {topic}"
             results = self.retriever.invoke(query, k=k)
-            logger.info(f"🔍 主题搜索完成: 主题='{topic}', 结果数={len(results)}")
+            logger.info(f"🔍 Topic search completed: topic='{topic}', results={len(results)}")
             return results
         except Exception as e:
-            logger.error(f"❌ 主题搜索失败: {str(e)}")
+            logger.error(f"❌ Topic search failed: {str(e)}")
             return []
     
     def search_multimodal_content(self, query: str, k: int = 4) -> List[Document]:
-        """搜索多模态内容"""
+        """Search multimodal content"""
         if not self.retriever:
             return []
         
         try:
-            # 搜索多模态内容
+            # Search multimodal content
             results = self.retriever.invoke(query, k=k)
-            # 过滤多模态内容
+            # Filter multimodal content
             multimodal_results = [
                 doc for doc in results 
                 if doc.metadata.get("is_multimodal", False)
             ]
-            logger.info(f"🔍 多模态内容搜索完成: 查询='{query[:50]}...', 结果数={len(multimodal_results)}")
+            logger.info(f"🔍 Multimodal content search completed: query='{query[:50]}...', results={len(multimodal_results)}")
             return multimodal_results
         except Exception as e:
-            logger.error(f"❌ 多模态内容搜索失败: {str(e)}")
+            logger.error(f"❌ Multimodal content search failed: {str(e)}")
             return []
     
     def get_all_split(self) -> List[Document]:
-        """获取所有分割文档"""
+        """Get all split documents"""
         return self.doc_splits
     
     def get_documents(self) -> List[Document]:
-        """获取所有原始文档"""
+        """Get all original documents"""
         return self.docs
     
     def get_multimodal_documents(self) -> List[Document]:
-        """获取所有多模态文档"""
+        """Get all multimodal documents"""
         return [
             doc for doc in self.docs 
             if doc.metadata.get("is_multimodal", False)
         ]
     
     def save_documents(self, filepath: str) -> None:
-        """保存文档到文件"""
+        """Save documents to file"""
         data = {
             "original_documents": [doc.page_content for doc in self.docs],
             "split_documents": [split.page_content for split in self.doc_splits],
@@ -192,55 +192,55 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
             json.dump(data, f, ensure_ascii=False, indent=4)
     
     def load_from_file(self, filepath: str) -> None:
-        """从文件加载文档"""
+        """Load documents from file"""
         with open(filepath, 'r', encoding='utf-8') as f:
             data = json.load(f)
         
-        # 重建文档
+        # Rebuild documents
         self.docs = []
         for i, content in enumerate(data.get("original_documents", [])):
             metadata = data.get("metadata", [{}])[i] if i < len(data.get("metadata", [])) else {}
             self.docs.append(Document(page_content=content, metadata=metadata))
         
-        # 重建分割文档
+        # Rebuild split documents
         self.doc_splits = [Document(page_content=content) for content in data.get("split_documents", [])]
         
-        # 重新添加到向量存储
+        # Re-add to vector storage
         if self.vectorstore and self.doc_splits:
             self.vectorstore.add_documents(self.doc_splits)
     
     def load_archived_documents(self, archive_dir: str) -> None:
-        """加载归档文档并重建向量存储"""
+        """Load archived documents and rebuild vector storage"""
         try:
             docs_filepath = os.path.join(archive_dir, "knowledge_documents.json")
             if not os.path.exists(docs_filepath):
-                logger.warning(f"归档文档文件不存在: {docs_filepath}")
+                logger.warning(f"Archived document file does not exist: {docs_filepath}")
                 return
             
-            # 清理当前内存与向量存储
+            # Clear current memory and vector storage
             self.docs = []
             self.doc_splits = []
             if self.vectorstore:
                 try:
-                    # 重建集合以避免重复
+                    # Rebuild collection to avoid duplicates
                     self.vectorstore.delete_collection()
                 except Exception:
                     pass
                 self._init_vectorstore()
             
-            # 加载归档文件并恢复到向量库
+            # Load archived file and restore to vector store
             self.load_from_file(docs_filepath)
-            logger.info(f"✅ 已从归档加载知识库: {docs_filepath}")
+            logger.info(f"✅ Knowledge base loaded from archive: {docs_filepath}")
         except Exception as e:
-            logger.error(f"❌ 加载归档文档失败: {str(e)}")
+            logger.error(f"❌ Failed to load archived documents: {str(e)}")
     
     def remove_document(self, index: int) -> None:
-        """移除文档"""
+        """Remove document"""
         if 0 <= index < len(self.docs):
             self.docs.pop(index)
-            # 重新分割所有文档
+            # Re-split all documents
             self.doc_splits = self.text_splitter.split_documents(self.docs)
-            # 重新构建向量存储
+            # Rebuild vector store
             if self.vectorstore:
                 self.vectorstore.delete_collection()
                 self._init_vectorstore()
@@ -248,12 +248,12 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
                     self.vectorstore.add_documents(self.doc_splits)
     
     def update_document(self, index: int, content: str) -> None:
-        """更新文档"""
+        """Update document"""
         if 0 <= index < len(self.docs):
             self.docs[index].page_content = content
-            # 重新分割所有文档
+            # Re-split all documents
             self.doc_splits = self.text_splitter.split_documents(self.docs)
-            # 重新构建向量存储
+            # Rebuild vector store
             if self.vectorstore:
                 self.vectorstore.delete_collection()
                 self._init_vectorstore()
@@ -261,7 +261,7 @@ class EnhancedKnowledgeBase(IKnowledgeBase):
                     self.vectorstore.add_documents(self.doc_splits)
     
     def get_statistics(self) -> Dict[str, Any]:
-        """获取知识库统计信息"""
+        """Get knowledge base statistics"""
         total_docs = len(self.docs)
         total_splits = len(self.doc_splits)
         multimodal_docs = len(self.get_multimodal_documents())

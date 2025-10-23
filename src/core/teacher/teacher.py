@@ -227,9 +227,9 @@ class Teacher:
         return self.agents["teaching_strategy"].update_level(updated_level_dict, current_level_dict)
     
     def tree_search(self, inputs: Dict) -> Dict:
-        """使用MCTS树搜索生成教学内容"""
+        """Generate teaching content using MCTS tree search"""
         try:
-            # 使用TeachingStrategyAgent的search方法替代TreeSearch
+            # Use TeachingStrategyAgent's search method instead of TreeSearch
             result = self.agents["teaching_strategy"].search(inputs)
             return {
                 "summary": result.get("summary", "No teaching content generated"),
@@ -237,16 +237,16 @@ class Teacher:
             }
         except Exception as e:
             logger.error(f"MCTS search failed: {str(e)}")
-            # 如果MCTS搜索失败，返回一个基本的响应
+            # Return basic response if MCTS search fails
             return {
                 "summary": "Unable to generate detailed teaching content. Please try again.",
                 "urls": []
             }
     
     def tree_search_implementation(self, inputs: Dict) -> Dict:
-        """使用MCTS树搜索生成教学内容"""
+        """Generate teaching content using MCTS tree search implementation"""
         try:
-            # 使用TeachingStrategyAgent的search方法替代TreeSearch
+            # Use TeachingStrategyAgent's search method instead of TreeSearch
             result = self.agents["teaching_strategy"].search(inputs)
             return {
                 "summary": result.get("summary", "No teaching content generated"),
@@ -308,7 +308,7 @@ class Teacher:
             return result
         except Exception as e:
             print(f"\nError in decompose: {str(e)}")
-            # 如果发生错误，使用默认结构
+            # Use default structure if error occurs
             self.sub_goals = {
                 "topic": question,
                 "memory": ["Basic concepts"],
@@ -334,9 +334,9 @@ class Teacher:
             return self.sub_goals
     
     def init_dialogue_agent(self, vllm_config: Dict) -> None:
-        """初始化对话代理"""
+        """Initialize dialogue agent"""
         try:
-            # 创建VLLM客户端
+            # Create VLLM client
             vllm_client = VLLMClient(
                 api_key=vllm_config.get("api_key", "dummy-key"),
                 base_url=vllm_config.get("base_url", "http://localhost:8000/v1"),
@@ -345,7 +345,7 @@ class Teacher:
                 max_tokens=vllm_config.get("max_tokens", 2048)
             )
             
-            # 创建对话代理
+            # Create dialogue agent
             dialogue_config = AgentConfig(
                 model=vllm_config.get("model", "llama-3.1-8b"),
                 api_key=vllm_config.get("api_key", "dummy-key"),
@@ -358,15 +358,15 @@ class Teacher:
                 knowledge_base=self.knowledge_base
             )
             
-            logger.info("✅ 对话代理初始化成功")
+            logger.info("✅ Dialogue agent initialized successfully")
         except Exception as e:
-            logger.error(f"❌ 对话代理初始化失败: {str(e)}")
+            logger.error(f"❌ Dialogue agent initialization failed: {str(e)}")
             self.dialogue_agent = None
     
     def init_multimodal_agent(self, multimodal_config: Dict) -> None:
-        """初始化多模态代理"""
+        """Initialize multimodal agent"""
         try:
-            # 创建多模态客户端
+            # Create multimodal client
             multimodal_client = MultimodalClient(
                 api_key=multimodal_config.get("api_key", "dummy-key"),
                 base_url=multimodal_config.get("base_url", "http://localhost:8000/v1"),
@@ -375,26 +375,26 @@ class Teacher:
                 max_tokens=multimodal_config.get("max_tokens", 2048)
             )
             
-            # 创建多模态代理配置
+            # Create multimodal agent config
             agent_config = AgentConfig(
                 model=multimodal_config.get("model", "Qwen/Qwen2.5-VL-7B-Instruct"),
                 api_key=multimodal_config.get("api_key", "dummy-key"),
                 base_url=multimodal_config.get("base_url", "http://localhost:8000/v1")
             )
             
-            # 创建多模态代理
+            # Create multimodal agent
             self.multimodal_agent = MultimodalAgent(
                 llm=multimodal_client,
                 config=agent_config,
                 knowledge_base=self.knowledge_base
             )
             
-            # 初始化多模态处理器
+            # Initialize multimodal processor
             self.multimodal_agent.init_multimodal_processor(multimodal_config)
             
-            logger.info("✅ 多模态代理初始化成功")
+            logger.info("✅ Multimodal agent initialized successfully")
         except Exception as e:
-            logger.error(f"❌ 多模态代理初始化失败: {str(e)}")
+            logger.error(f"❌ Multimodal agent initialization failed: {str(e)}")
             self.multimodal_agent = None
     
     def start_interactive_teaching(
@@ -403,9 +403,9 @@ class Teacher:
         topic: str,
         interaction_mode: str = "interactive"
     ) -> str:
-        """开始交互式教学"""
+        """Start interactive teaching"""
         if not self.dialogue_agent:
-            logger.warning("⚠️ 对话代理未初始化，使用被动模式")
+            logger.warning("⚠️ Dialogue agent not initialized, using passive mode")
             return self._passive_teaching(teaching_content)
         
         if interaction_mode == "interactive":
@@ -416,35 +416,35 @@ class Teacher:
             return self._passive_teaching(teaching_content)
     
     def _interactive_teaching(self, teaching_content: str, topic: str) -> str:
-        """交互式教学模式"""
-        logger.info("🎯 启动交互式教学模式")
+        """Interactive teaching mode"""
+        logger.info("🎯 Starting interactive teaching mode")
         
-        # 开始对话会话
+        # Start dialogue session
         self.dialogue_agent.start_dialogue_session(teaching_content, topic)
         
-        # 返回初始对话消息
+        # Return initial dialogue message
         return self.dialogue_agent.conversation_history[-1]["content"]
     
     def _mixed_teaching(self, teaching_content: str, topic: str) -> str:
-        """混合教学模式"""
-        logger.info("🔄 启动混合教学模式")
+        """Mixed teaching mode"""
+        logger.info("🔄 Starting mixed teaching mode")
         
-        # 首先展示教学内容
+        # First show teaching content
         passive_content = self._passive_teaching(teaching_content)
         
-        # 然后启动交互式对话
+        # Then start interactive dialogue
         if self.dialogue_agent:
             self.dialogue_agent.start_dialogue_session(teaching_content, topic)
             interactive_content = self.dialogue_agent.conversation_history[-1]["content"]
             
-            # 结合两种模式的内容
-            return f"{passive_content}\n\n--- 交互式学习 ---\n{interactive_content}"
+            # Combine content from both modes
+            return f"{passive_content}\n\n--- Interactive Learning ---\n{interactive_content}"
         
         return passive_content
     
     def _passive_teaching(self, teaching_content: str) -> str:
-        """被动教学模式（当前模式）"""
-        logger.info("📚 使用被动教学模式")
+        """Passive teaching mode (current mode)"""
+        logger.info("📚 Using passive teaching mode")
         return teaching_content
     
     def process_student_response(
@@ -452,46 +452,46 @@ class Teacher:
         student_input: str, 
         use_rag: bool = True
     ) -> str:
-        """处理学生回应（交互式模式）"""
+        """Process student response (interactive mode)"""
         if not self.dialogue_agent:
-            logger.warning("⚠️ 对话代理未初始化")
-            return "抱歉，交互式功能不可用。"
+            logger.warning("⚠️ Dialogue agent not initialized")
+            return "Sorry, interactive features are not available."
         
         return self.dialogue_agent.process_student_input(student_input, use_rag)
     
     def generate_follow_up_question(self, topic: str) -> str:
-        """生成后续问题"""
+        """Generate follow-up question"""
         if not self.dialogue_agent:
-            return "请继续学习相关内容。"
+            return "Please continue learning related content."
         
         return self.dialogue_agent.generate_follow_up_question(topic)
     
     def assess_student_understanding(self, student_response: str) -> Dict:
-        """评估学生理解程度"""
+        """Assess student understanding level"""
         if not self.dialogue_agent:
             return {
                 "overall_score": 5,
-                "feedback": "无法评估，交互式功能不可用",
-                "suggestions": "请使用交互式模式获得详细评估"
+                "feedback": "Unable to assess, interactive features not available",
+                "suggestions": "Please use interactive mode for detailed assessment"
             }
         
         return self.dialogue_agent.assess_student_understanding(student_response)
     
     def end_interactive_session(self) -> Dict:
-        """结束交互式会话"""
+        """End interactive session"""
         if not self.dialogue_agent:
-            return {"status": "no_session", "message": "没有活跃的交互式会话"}
+            return {"status": "no_session", "message": "No active interactive session"}
         
         return self.dialogue_agent.end_dialogue_session()
     
     def get_conversation_history(self) -> list:
-        """获取对话历史"""
+        """Get conversation history"""
         if not self.dialogue_agent:
             return []
         
         return self.dialogue_agent.conversation_history
     
-    # 多模态代理方法
+    # Multimodal agent methods
     def process_multimodal_knowledge(
         self, 
         file_path: str, 
@@ -499,12 +499,12 @@ class Teacher:
         generate_summary: bool = True,
         add_to_knowledge_base: bool = True
     ) -> Dict:
-        """处理多模态知识文件"""
+        """Process multimodal knowledge files"""
         if not self.multimodal_agent:
-            logger.warning("⚠️ 多模态代理未初始化")
+            logger.warning("⚠️ Multimodal agent not initialized")
             return {
                 "success": False,
-                "error": "多模态代理未初始化",
+                "error": "Multimodal agent not initialized",
                 "file_path": file_path
             }
         
@@ -523,12 +523,12 @@ class Teacher:
         generate_summary: bool = True,
         add_to_knowledge_base: bool = True
     ) -> Dict:
-        """批量处理多模态知识目录"""
+        """Batch process multimodal knowledge directory"""
         if not self.multimodal_agent:
-            logger.warning("⚠️ 多模态代理未初始化")
+            logger.warning("⚠️ Multimodal agent not initialized")
             return {
                 "success": False,
-                "error": "多模态代理未初始化",
+                "error": "Multimodal agent not initialized",
                 "directory_path": directory_path
             }
         
@@ -546,10 +546,10 @@ class Teacher:
         analysis_type: str = "general",
         topic: str = ""
     ) -> str:
-        """分析图片内容"""
+        """Analyze image content"""
         if not self.multimodal_agent:
-            logger.warning("⚠️ 多模态代理未初始化")
-            return "多模态代理未初始化"
+            logger.warning("⚠️ Multimodal agent not initialized")
+            return "Multimodal agent not initialized"
         
         return self.multimodal_agent.analyze_image_content(
             image_path=image_path,
@@ -563,10 +563,10 @@ class Teacher:
         image_paths: List[str] = None,
         topic: str = ""
     ) -> str:
-        """基于多模态内容生成教学内容"""
+        """Generate teaching content from multimodal content"""
         if not self.multimodal_agent:
-            logger.warning("⚠️ 多模态代理未初始化")
-            return "多模态代理未初始化"
+            logger.warning("⚠️ Multimodal agent not initialized")
+            return "Multimodal agent not initialized"
         
         return self.multimodal_agent.generate_teaching_content_from_multimodal(
             text_content=text_content,
@@ -575,9 +575,9 @@ class Teacher:
         )
     
     def get_multimodal_processing_statistics(self, results: List[Dict]) -> Dict:
-        """获取多模态处理统计信息"""
+        """Get multimodal processing statistics"""
         if not self.multimodal_agent:
-            return {"error": "多模态代理未初始化"}
+            return {"error": "Multimodal agent not initialized"}
         
         return self.multimodal_agent.get_multimodal_processing_statistics(results)
     
@@ -590,11 +590,11 @@ class Teacher:
         answer: str,
         use_multimodal: bool = True
     ) -> Dict:
-        """生成包含多模态内容的教案"""
+        """Generate teaching content with multimodal content"""
         if not self.multimodal_agent:
-            logger.warning("⚠️ 多模态代理未初始化")
+            logger.warning("⚠️ Multimodal agent not initialized")
             return {
-                "summary": "多模态代理未初始化",
+                "summary": "Multimodal agent not initialized",
                 "urls": [],
                 "multimodal_content_used": False,
                 "multimodal_content_count": 0
@@ -615,7 +615,7 @@ class Teacher:
         question: str,
         use_multimodal: bool = True
     ) -> str:
-        """将多模态知识集成到教学内容中"""
+        """Integrate multimodal knowledge into teaching content"""
         if not self.multimodal_agent:
             return teaching_content
         
@@ -628,12 +628,12 @@ class Teacher:
     def analyze_image_with_modes(
         self,
         image_path: str,
-        prompt: str = "请详细描述这张图片的内容",
+        prompt: str = "Please describe the content of this image in detail",
         use_multimodal: bool = True
     ) -> str:
-        """使用两种模式分析图片"""
+        """Analyze image using two modes"""
         if not self.multimodal_agent:
-            return "多模态代理未初始化"
+            return "Multimodal agent not initialized"
         
         return self.multimodal_agent.analyze_image_with_modes(
             image_path=image_path,
@@ -646,9 +646,9 @@ class Teacher:
         image_path: str,
         use_multimodal: bool = True
     ) -> str:
-        """使用两种模式提取文字"""
+        """Extract text using two modes"""
         if not self.multimodal_agent:
-            return "多模态代理未初始化"
+            return "Multimodal agent not initialized"
         
         return self.multimodal_agent.extract_text_with_modes(
             image_path=image_path,
@@ -656,8 +656,8 @@ class Teacher:
         )
     
     def get_knowledge_base_statistics(self) -> Dict:
-        """获取知识库统计信息"""
+        """Get knowledge base statistics"""
         if not self.multimodal_agent:
-            return {"error": "多模态代理未初始化"}
+            return {"error": "Multimodal agent not initialized"}
         
         return self.multimodal_agent.get_knowledge_base_statistics() 

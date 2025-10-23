@@ -1,17 +1,17 @@
 #!/bin/bash
 """
-快速启动DPO模型vLLM服务器
+Quick start DPO model vLLM server
 """
 
-# 设置颜色输出
+# Set color output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-# 默认配置
-MODEL_PATH="/home/lyx/model/dpo-8b-merged"
+# Default configuration
+MODEL_PATH="/path/to/model/dpo-8b-merged"
 PORT=8000
 HOST="0.0.0.0"
 GPU_MEMORY=0.9
@@ -19,7 +19,7 @@ MAX_MODEL_LEN=4096
 GPU_IDS=""
 TENSOR_PARALLEL_SIZE=1
 
-# 解析命令行参数
+# Parse command line arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
         --model-path)
@@ -51,78 +51,78 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --help)
-            echo "用法: $0 [选项]"
-            echo "选项:"
-            echo "  --model-path PATH     模型路径 (默认: $MODEL_PATH)"
-            echo "  --port PORT           服务器端口 (默认: $PORT)"
-            echo "  --host HOST           服务器主机 (默认: $HOST)"
-            echo "  --gpu-memory RATIO    GPU内存使用率 (默认: $GPU_MEMORY)"
-            echo "  --max-model-len LEN   最大模型长度 (默认: $MAX_MODEL_LEN)"
-            echo "  --gpu-ids IDS         指定GPU设备ID，如 '0' 或 '0,1' (默认: 自动选择)"
-            echo "  --tensor-parallel-size SIZE  张量并行大小 (默认: $TENSOR_PARALLEL_SIZE)"
-            echo "  --help                显示此帮助信息"
+            echo "Usage: $0 [options]"
+            echo "Options:"
+            echo "  --model-path PATH     Model path (default: $MODEL_PATH)"
+            echo "  --port PORT           Server port (default: $PORT)"
+            echo "  --host HOST           Server host (default: $HOST)"
+            echo "  --gpu-memory RATIO   GPU memory utilization (default: $GPU_MEMORY)"
+            echo "  --max-model-len LEN  Maximum model length (default: $MAX_MODEL_LEN)"
+            echo "  --gpu-ids IDS        Specify GPU device IDs, e.g. '0' or '0,1' (default: auto)"
+            echo "  --tensor-parallel-size SIZE  Tensor parallel size (default: $TENSOR_PARALLEL_SIZE)"
+            echo "  --help               Show this help message"
             exit 0
             ;;
         *)
-            echo "未知参数: $1"
-            echo "使用 --help 查看帮助信息"
+            echo "Unknown parameter: $1"
+            echo "Use --help to see help information"
             exit 1
             ;;
     esac
 done
 
-echo -e "${BLUE}🚀 启动DPO模型vLLM服务器${NC}"
-echo -e "${YELLOW}配置信息:${NC}"
-echo -e "  模型路径: ${GREEN}$MODEL_PATH${NC}"
-echo -e "  服务器地址: ${GREEN}http://$HOST:$PORT${NC}"
-echo -e "  GPU内存使用率: ${GREEN}$GPU_MEMORY${NC}"
-echo -e "  最大模型长度: ${GREEN}$MAX_MODEL_LEN${NC}"
+echo -e "${BLUE}🚀 Starting DPO model vLLM server${NC}"
+echo -e "${YELLOW}Configuration:${NC}"
+echo -e "  Model path: ${GREEN}$MODEL_PATH${NC}"
+echo -e "  Server address: ${GREEN}http://$HOST:$PORT${NC}"
+echo -e "  GPU memory utilization: ${GREEN}$GPU_MEMORY${NC}"
+echo -e "  Maximum model length: ${GREEN}$MAX_MODEL_LEN${NC}"
 if [ -n "$GPU_IDS" ]; then
-    echo -e "  指定GPU设备: ${GREEN}$GPU_IDS${NC}"
+    echo -e "  Specified GPU devices: ${GREEN}$GPU_IDS${NC}"
 fi
 if [ "$TENSOR_PARALLEL_SIZE" -gt 1 ]; then
-    echo -e "  张量并行大小: ${GREEN}$TENSOR_PARALLEL_SIZE${NC}"
+    echo -e "  Tensor parallel size: ${GREEN}$TENSOR_PARALLEL_SIZE${NC}"
 fi
 echo
 
-# 检查模型路径
+# Check model path
 if [ ! -d "$MODEL_PATH" ]; then
-    echo -e "${RED}❌ 模型路径不存在: $MODEL_PATH${NC}"
+    echo -e "${RED}❌ Model path does not exist: $MODEL_PATH${NC}"
     exit 1
 fi
 
-# 检查关键文件
-echo -e "${YELLOW}检查模型文件...${NC}"
+# Check required files
+echo -e "${YELLOW}Checking model files...${NC}"
 required_files=("config.json" "tokenizer.json")
 for file in "${required_files[@]}"; do
     if [ ! -f "$MODEL_PATH/$file" ]; then
-        echo -e "${RED}❌ 缺少文件: $file${NC}"
+        echo -e "${RED}❌ Missing file: $file${NC}"
         exit 1
     fi
 done
-echo -e "${GREEN}✅ 模型文件检查通过${NC}"
+echo -e "${GREEN}✅ Model files check passed${NC}"
 
-# 检查vLLM是否安装
-echo -e "${YELLOW}检查vLLM安装...${NC}"
+# Check vLLM installation
+echo -e "${YELLOW}Checking vLLM installation...${NC}"
 if ! python -c "import vllm" 2>/dev/null; then
-    echo -e "${RED}❌ vLLM未安装，请先安装: pip install vllm${NC}"
+    echo -e "${RED}❌ vLLM not installed, please install: pip install vllm${NC}"
     exit 1
 fi
-echo -e "${GREEN}✅ vLLM已安装${NC}"
+echo -e "${GREEN}✅ vLLM installed${NC}"
 
-# 设置环境变量
+# Set environment variables
 export VLLM_BASE_URL="http://$HOST:$PORT/v1"
 export VLLM_API_KEY="dummy-key"
 
-echo -e "${YELLOW}启动vLLM服务器...${NC}"
+echo -e "${YELLOW}Starting vLLM server...${NC}"
 
-# 设置GPU环境变量
+# Set GPU environment variables
 if [ -n "$GPU_IDS" ]; then
     export CUDA_VISIBLE_DEVICES="$GPU_IDS"
-    echo -e "${YELLOW}设置CUDA_VISIBLE_DEVICES=$GPU_IDS${NC}"
+    echo -e "${YELLOW}Setting CUDA_VISIBLE_DEVICES=$GPU_IDS${NC}"
 fi
 
-# 构建启动命令
+# Build startup command
 VLLM_CMD="python -m vllm.entrypoints.openai.api_server \
     --model \"$MODEL_PATH\" \
     --port \"$PORT\" \
@@ -132,12 +132,12 @@ VLLM_CMD="python -m vllm.entrypoints.openai.api_server \
     --trust-remote-code \
     --served-model-name \"dpo-8b\""
 
-# 添加张量并行
+# Add tensor parallelism
 if [ "$TENSOR_PARALLEL_SIZE" -gt 1 ]; then
     VLLM_CMD="$VLLM_CMD --tensor-parallel-size \"$TENSOR_PARALLEL_SIZE\""
 fi
 
-# 启动服务器
+# Start server
 eval $VLLM_CMD
 
-echo -e "${GREEN}✅ 服务器已停止${NC}"
+echo -e "${GREEN}✅ Server stopped${NC}"

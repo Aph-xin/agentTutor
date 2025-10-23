@@ -10,7 +10,7 @@ from src.llm.multimodal import MultimodalClient
 logger = logging.getLogger(__name__)
 
 class PDFProcessor:
-    """PDF处理器，支持文本和图片提取"""
+    """PDF processor supporting text and image extraction"""
     
     def __init__(
         self, 
@@ -30,7 +30,7 @@ class PDFProcessor:
         pdf_path: str,
         page_range: Optional[Tuple[int, int]] = None
     ) -> Dict[str, Any]:
-        """从PDF中提取文本"""
+        """Extract text from PDF"""
         try:
             if not os.path.exists(pdf_path):
                 raise FileNotFoundError(f"PDF file not found: {pdf_path}")
@@ -45,14 +45,14 @@ class PDFProcessor:
                 "error": None
             }
             
-            # 确定页面范围
+            # Determine page range
             if page_range:
                 start_page, end_page = page_range
                 pages = range(max(0, start_page), min(len(doc), end_page + 1))
             else:
                 pages = range(len(doc))
             
-            logger.info(f"📄 开始提取PDF文本: {pdf_path} (页面 {len(pages)})")
+            logger.info(f"📄 Starting PDF text extraction: {pdf_path} ({len(pages)} pages)")
             
             all_text = []
             for page_num in pages:
@@ -60,7 +60,7 @@ class PDFProcessor:
                 page_text = page.get_text()
                 
                 if page_text.strip():
-                    all_text.append(f"=== 第 {page_num + 1} 页 ===\n{page_text}")
+                    all_text.append(f"=== Page {page_num + 1} ===\n{page_text}")
                     result["page_texts"].append({
                         "page_number": page_num + 1,
                         "text": page_text,
@@ -72,11 +72,11 @@ class PDFProcessor:
             
             doc.close()
             
-            logger.info(f"✅ PDF文本提取完成: {len(result['extracted_text'])} 字符")
+            logger.info(f"✅ PDF text extraction completed: {len(result['extracted_text'])} characters")
             return result
             
         except Exception as e:
-            logger.error(f"❌ PDF文本提取失败 {pdf_path}: {str(e)}")
+            logger.error(f"❌ PDF text extraction failed {pdf_path}: {str(e)}")
             return {
                 "file_path": pdf_path,
                 "extracted_text": "",
@@ -91,7 +91,7 @@ class PDFProcessor:
         page_range: Optional[Tuple[int, int]] = None,
         min_size: Tuple[int, int] = (100, 100)
     ) -> Dict[str, Any]:
-        """从PDF中提取图片"""
+        """Extract images from PDF"""
         if not self.extract_images:
             return {"file_path": pdf_path, "extracted_images": [], "success": True}
         
@@ -107,14 +107,14 @@ class PDFProcessor:
                 "error": None
             }
             
-            # 确定页面范围
+            # Determine page range
             if page_range:
                 start_page, end_page = page_range
                 pages = range(max(0, start_page), min(len(doc), end_page + 1))
             else:
                 pages = range(len(doc))
             
-            logger.info(f"🖼️ 开始提取PDF图片: {pdf_path}")
+            logger.info(f"🖼️ Starting PDF image extraction: {pdf_path}")
             
             image_count = 0
             for page_num in pages:
@@ -123,16 +123,16 @@ class PDFProcessor:
                 
                 for img_index, img in enumerate(image_list):
                     try:
-                        # 获取图片数据
+                        # Get image data
                         xref = img[0]
                         pix = fitz.Pixmap(doc, xref)
                         
-                        # 检查图片大小
+                        # Check image size
                         if pix.width < min_size[0] or pix.height < min_size[1]:
                             pix = None
                             continue
                         
-                        # 保存图片
+                        # Save image
                         image_filename = f"{Path(pdf_path).stem}_page{page_num + 1}_img{img_index + 1}.png"
                         image_path = self.image_output_dir / image_filename
                         
@@ -145,7 +145,7 @@ class PDFProcessor:
                         
                         pix = None
                         
-                        # 记录图片信息
+                        # Record image information
                         result["extracted_images"].append({
                             "page_number": page_num + 1,
                             "image_index": img_index + 1,
@@ -154,20 +154,20 @@ class PDFProcessor:
                         })
                         
                         image_count += 1
-                        logger.info(f"📷 提取图片: {image_filename}")
+                        logger.info(f"📷 Extracted image: {image_filename}")
                         
                     except Exception as e:
-                        logger.warning(f"⚠️ 提取图片失败 (页面 {page_num + 1}, 图片 {img_index + 1}): {str(e)}")
+                        logger.warning(f"⚠️ Image extraction failed (page {page_num + 1}, image {img_index + 1}): {str(e)}")
                         continue
             
             result["success"] = image_count > 0
             doc.close()
             
-            logger.info(f"✅ PDF图片提取完成: {image_count} 个图片")
+            logger.info(f"✅ PDF image extraction completed: {image_count} images")
             return result
             
         except Exception as e:
-            logger.error(f"❌ PDF图片提取失败 {pdf_path}: {str(e)}")
+            logger.error(f"❌ PDF image extraction failed {pdf_path}: {str(e)}")
             return {
                 "file_path": pdf_path,
                 "extracted_images": [],
@@ -180,7 +180,7 @@ class PDFProcessor:
         pdf_path: str,
         page_range: Optional[Tuple[int, int]] = None
     ) -> Dict[str, Any]:
-        """从PDF中提取表格"""
+        """Extract tables from PDF"""
         if not self.extract_tables:
             return {"file_path": pdf_path, "extracted_tables": [], "success": True}
         
@@ -196,28 +196,28 @@ class PDFProcessor:
                 "error": None
             }
             
-            # 确定页面范围
+            # Determine page range
             if page_range:
                 start_page, end_page = page_range
                 pages = range(max(0, start_page), min(len(doc), end_page + 1))
             else:
                 pages = range(len(doc))
             
-            logger.info(f"📊 开始提取PDF表格: {pdf_path}")
+            logger.info(f"📊 Starting PDF table extraction: {pdf_path}")
             
             table_count = 0
             for page_num in pages:
                 page = doc[page_num]
                 
-                # 查找表格
+                # Find tables
                 tables = page.find_tables()
                 
                 for table_index, table in enumerate(tables):
                     try:
-                        # 提取表格数据
+                        # Extract table data
                         table_data = table.extract()
                         
-                        if table_data and len(table_data) > 1:  # 确保有数据且不只一行
+                        if table_data and len(table_data) > 1:  # Ensure there is data and more than one row
                             table_text = self._format_table_data(table_data)
                             
                             result["extracted_tables"].append({
@@ -230,20 +230,20 @@ class PDFProcessor:
                             })
                             
                             table_count += 1
-                            logger.info(f"📊 提取表格: 页面 {page_num + 1}, 表格 {table_index + 1} ({len(table_data)} 行)")
+                            logger.info(f"📊 Extracted table: page {page_num + 1}, table {table_index + 1} ({len(table_data)} rows)")
                     
                     except Exception as e:
-                        logger.warning(f"⚠️ 提取表格失败 (页面 {page_num + 1}, 表格 {table_index + 1}): {str(e)}")
+                        logger.warning(f"⚠️ Table extraction failed (page {page_num + 1}, table {table_index + 1}): {str(e)}")
                         continue
             
             result["success"] = table_count > 0
             doc.close()
             
-            logger.info(f"✅ PDF表格提取完成: {table_count} 个表格")
+            logger.info(f"✅ PDF table extraction completed: {table_count} tables")
             return result
             
         except Exception as e:
-            logger.error(f"❌ PDF表格提取失败 {pdf_path}: {str(e)}")
+            logger.error(f"❌ PDF table extraction failed {pdf_path}: {str(e)}")
             return {
                 "file_path": pdf_path,
                 "extracted_tables": [],
@@ -252,17 +252,17 @@ class PDFProcessor:
             }
     
     def _format_table_data(self, table_data: List[List[str]]) -> str:
-        """格式化表格数据为文本"""
+        """Format table data as text"""
         if not table_data:
             return ""
         
-        # 计算每列的最大宽度
+        # Calculate maximum width for each column
         col_widths = []
         for col in range(len(table_data[0])):
             max_width = max(len(str(row[col])) for row in table_data if col < len(row))
             col_widths.append(max_width)
         
-        # 格式化表格
+        # Format table
         formatted_lines = []
         for row in table_data:
             formatted_row = []
@@ -281,12 +281,12 @@ class PDFProcessor:
         extract_images: bool = None,
         extract_tables: bool = None
     ) -> Dict[str, Any]:
-        """综合处理PDF，提取文本、图片和表格"""
-        # 使用实例设置或参数设置
+        """Comprehensive PDF processing, extracting text, images and tables"""
+        # Use instance settings or parameter settings
         extract_images = extract_images if extract_images is not None else self.extract_images
         extract_tables = extract_tables if extract_tables is not None else self.extract_tables
         
-        logger.info(f"📚 开始综合处理PDF: {pdf_path}")
+        logger.info(f"📚 Starting comprehensive PDF processing: {pdf_path}")
         
         result = {
             "file_path": pdf_path,
@@ -298,34 +298,34 @@ class PDFProcessor:
         }
         
         try:
-            # 提取文本
+            # Extract text
             result["text_extraction"] = self.extract_text_from_pdf(pdf_path, page_range)
             
-            # 提取图片
+            # Extract images
             if extract_images:
                 result["image_extraction"] = self.extract_images_from_pdf(pdf_path, page_range)
             
-            # 提取表格
+            # Extract tables
             if extract_tables:
                 result["table_extraction"] = self.extract_tables_from_pdf(pdf_path, page_range)
             
-            # 判断整体成功
+            # Determine overall success
             result["success"] = (
                 result["text_extraction"]["success"] or
                 (result["image_extraction"] and result["image_extraction"]["success"]) or
                 (result["table_extraction"] and result["table_extraction"]["success"])
             )
             
-            logger.info(f"✅ PDF综合处理完成: {pdf_path}")
+            logger.info(f"✅ PDF comprehensive processing completed: {pdf_path}")
             return result
             
         except Exception as e:
-            logger.error(f"❌ PDF综合处理失败 {pdf_path}: {str(e)}")
+            logger.error(f"❌ PDF comprehensive processing failed {pdf_path}: {str(e)}")
             result["error"] = str(e)
             return result
     
     def get_pdf_metadata(self, pdf_path: str) -> Dict[str, Any]:
-        """获取PDF元数据"""
+        """Get PDF metadata"""
         try:
             doc = fitz.open(pdf_path)
             metadata = doc.metadata
@@ -344,5 +344,5 @@ class PDFProcessor:
             doc.close()
             return result
         except Exception as e:
-            logger.error(f"获取PDF元数据失败 {pdf_path}: {str(e)}")
+            logger.error(f"Failed to get PDF metadata {pdf_path}: {str(e)}")
             return {"file_path": pdf_path, "success": False, "error": str(e)}

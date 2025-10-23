@@ -11,7 +11,7 @@ from langchain_core.documents import Document
 logger = logging.getLogger(__name__)
 
 class MultimodalKnowledgeProcessor:
-    """多模态知识处理器，整合文本、图片、PDF等多种知识源"""
+    """Multimodal knowledge processor integrating text, images, PDFs and other knowledge sources"""
     
     def __init__(
         self,
@@ -23,11 +23,11 @@ class MultimodalKnowledgeProcessor:
         self.multimodal_client = multimodal_client
         self.knowledge_base = knowledge_base
         
-        # 初始化处理器
+        # Initialize processors
         self.ocr_processor = ocr_processor or OCRProcessor(multimodal_client)
         self.pdf_processor = pdf_processor or PDFProcessor(multimodal_client)
         
-        # 支持的文件格式
+        # Supported file formats
         self.supported_formats = {
             'text': ['.txt', '.md', '.rst', '.py', '.js', '.html', '.css'],
             'image': ['.jpg', '.jpeg', '.png', '.bmp', '.tiff', '.gif', '.webp'],
@@ -42,7 +42,7 @@ class MultimodalKnowledgeProcessor:
         generate_summary: bool = True,
         add_to_knowledge_base: bool = True
     ) -> Dict[str, Any]:
-        """处理单个文件，提取和总结知识"""
+        """Process a single file, extract and summarize knowledge"""
         try:
             file_path = Path(file_path)
             if not file_path.exists():
@@ -58,9 +58,9 @@ class MultimodalKnowledgeProcessor:
                 "error": None
             }
             
-            logger.info(f"📄 开始处理文件: {file_path.name}")
+            logger.info(f"📄 Starting file processing: {file_path.name}")
             
-            # 根据文件类型处理
+            # Process based on file type
             if file_ext in self.supported_formats['text']:
                 result = self._process_text_file(file_path, topic, generate_summary)
             elif file_ext in self.supported_formats['image']:
@@ -70,15 +70,15 @@ class MultimodalKnowledgeProcessor:
             else:
                 raise ValueError(f"Unsupported file format: {file_ext}")
             
-            # 添加到知识库
+            # Add to knowledge base
             if add_to_knowledge_base and self.knowledge_base and result["success"]:
                 self._add_to_knowledge_base(result, topic)
             
-            logger.info(f"✅ 文件处理完成: {file_path.name}")
+            logger.info(f"✅ File processing completed: {file_path.name}")
             return result
             
         except Exception as e:
-            logger.error(f"❌ 文件处理失败 {file_path}: {str(e)}")
+            logger.error(f"❌ File processing failed {file_path}: {str(e)}")
             return {
                 "file_path": str(file_path),
                 "file_type": "unknown",
@@ -89,7 +89,7 @@ class MultimodalKnowledgeProcessor:
             }
     
     def _get_file_type(self, file_ext: str) -> str:
-        """获取文件类型"""
+        """Get file type"""
         for file_type, extensions in self.supported_formats.items():
             if file_ext in extensions:
                 return file_type
@@ -101,9 +101,9 @@ class MultimodalKnowledgeProcessor:
         topic: str, 
         generate_summary: bool
     ) -> Dict[str, Any]:
-        """处理文本文件"""
+        """Process text file"""
         try:
-            # 读取文本内容
+            # Read text content
             with open(file_path, 'r', encoding='utf-8') as f:
                 content = f.read()
             
@@ -116,7 +116,7 @@ class MultimodalKnowledgeProcessor:
                 "error": None
             }
             
-            # 生成总结
+            # Generate summary
             if generate_summary and content.strip():
                 summary = self.multimodal_client.generate_teaching_content(
                     text_content=content,
@@ -142,9 +142,9 @@ class MultimodalKnowledgeProcessor:
         topic: str, 
         generate_summary: bool
     ) -> Dict[str, Any]:
-        """处理图片文件"""
+        """Process image file"""
         try:
-            # 使用OCR提取文字
+            # Use OCR to extract text
             ocr_result = self.ocr_processor.extract_text_from_image(str(file_path))
             
             result = {
@@ -157,16 +157,16 @@ class MultimodalKnowledgeProcessor:
                 "error": ocr_result["error"]
             }
             
-            # 生成总结
+            # Generate summary
             if generate_summary and result["extracted_content"].strip():
-                # 使用多模态模型分析图片
+                # Use multimodal model to analyze image
                 image_analysis = self.multimodal_client.analyze_image(
                     str(file_path),
-                    f"请分析这张图片的内容，主题是：{topic}。请提供详细的知识总结。"
+                    f"Please analyze the content of this image, with the theme: {topic}. Please provide a detailed knowledge summary."
                 )
                 
-                # 结合OCR文字和图片分析
-                combined_content = f"OCR提取文字：\n{result['extracted_content']}\n\n图片分析：\n{image_analysis}"
+                # Combine OCR text and image analysis
+                combined_content = f"OCR extracted text:\n{result['extracted_content']}\n\nImage analysis:\n{image_analysis}"
                 
                 summary = self.multimodal_client.generate_teaching_content(
                     text_content=combined_content,
@@ -193,34 +193,34 @@ class MultimodalKnowledgeProcessor:
         topic: str, 
         generate_summary: bool
     ) -> Dict[str, Any]:
-        """处理PDF文件"""
+        """Process PDF file"""
         try:
-            # 综合处理PDF
+            # Comprehensive PDF processing
             pdf_result = self.pdf_processor.process_pdf_comprehensive(str(file_path))
             
-            # 整合所有内容
+            # Integrate all content
             all_content = []
             
-            # 添加文本内容
+            # Add text content
             if pdf_result["text_extraction"]["success"]:
-                all_content.append(f"PDF文本内容：\n{pdf_result['text_extraction']['extracted_text']}")
+                all_content.append(f"PDF text content:\n{pdf_result['text_extraction']['extracted_text']}")
             
-            # 添加表格内容
+            # Add table content
             if pdf_result["table_extraction"] and pdf_result["table_extraction"]["success"]:
                 table_texts = [table["table_text"] for table in pdf_result["table_extraction"]["extracted_tables"]]
                 if table_texts:
-                    all_content.append(f"PDF表格内容：\n" + "\n\n".join(table_texts))
+                    all_content.append(f"PDF table content:\n" + "\n\n".join(table_texts))
             
-            # 处理提取的图片
+            # Process extracted images
             image_paths = []
             if pdf_result["image_extraction"] and pdf_result["image_extraction"]["success"]:
                 image_paths = [img["image_path"] for img in pdf_result["image_extraction"]["extracted_images"]]
                 
-                # 对每个图片进行OCR
+                # Perform OCR on each image
                 for img_path in image_paths:
                     ocr_result = self.ocr_processor.extract_text_from_image(img_path)
                     if ocr_result["success"]:
-                        all_content.append(f"图片文字内容：\n{ocr_result['extracted_text']}")
+                        all_content.append(f"Image text content:\n{ocr_result['extracted_text']}")
             
             combined_content = "\n\n".join(all_content)
             
@@ -234,7 +234,7 @@ class MultimodalKnowledgeProcessor:
                 "error": None
             }
             
-            # 生成总结
+            # Generate summary
             if generate_summary and result["extracted_content"].strip():
                 summary = self.multimodal_client.generate_teaching_content(
                     text_content=combined_content,
@@ -256,12 +256,12 @@ class MultimodalKnowledgeProcessor:
             }
     
     def _add_to_knowledge_base(self, result: Dict[str, Any], topic: str) -> None:
-        """将处理结果添加到知识库"""
+        """Add processing results to knowledge base"""
         try:
             if not result["success"] or not result["extracted_content"].strip():
                 return
             
-            # 创建文档
+            # Create document
             metadata = {
                 "source": result["file_path"],
                 "file_type": result["file_type"],
@@ -269,7 +269,7 @@ class MultimodalKnowledgeProcessor:
                 "processing_timestamp": str(Path(result["file_path"]).stat().st_mtime)
             }
             
-            # 添加额外元数据
+            # Add additional metadata
             if result["file_type"] == "image" and "ocr_confidence" in result:
                 metadata["ocr_confidence"] = result["ocr_confidence"]
             
@@ -282,7 +282,7 @@ class MultimodalKnowledgeProcessor:
                 if pdf_meta.get("table_extraction"):
                     metadata["extracted_tables"] = len(pdf_meta["table_extraction"].get("extracted_tables", []))
             
-            # 使用总结或原始内容
+            # Use summary or original content
             content = result["summary"] if result["summary"] else result["extracted_content"]
             
             document = Document(
@@ -290,13 +290,13 @@ class MultimodalKnowledgeProcessor:
                 metadata=metadata
             )
             
-            # 添加到知识库
+            # Add to knowledge base
             self.knowledge_base.add_document(content)
             
-            logger.info(f"✅ 知识已添加到知识库: {result['file_path']}")
+            logger.info(f"✅ Knowledge added to knowledge base: {result['file_path']}")
             
         except Exception as e:
-            logger.warning(f"⚠️ 添加到知识库失败: {str(e)}")
+            logger.warning(f"⚠️ Failed to add to knowledge base: {str(e)}")
     
     def process_directory(
         self, 
@@ -306,13 +306,13 @@ class MultimodalKnowledgeProcessor:
         generate_summary: bool = True,
         add_to_knowledge_base: bool = True
     ) -> Dict[str, Any]:
-        """批量处理目录中的文件"""
+        """Batch process files in directory"""
         try:
             directory = Path(directory_path)
             if not directory.exists():
                 raise FileNotFoundError(f"Directory not found: {directory_path}")
             
-            # 查找所有支持的文件
+            # Find all supported files
             all_files = []
             pattern = "**/*" if recursive else "*"
             
@@ -323,7 +323,7 @@ class MultimodalKnowledgeProcessor:
             
             file_paths = [str(f) for f in all_files]
             
-            logger.info(f"📁 开始批量处理目录: {directory_path} ({len(file_paths)} 个文件)")
+            logger.info(f"📁 Starting batch processing directory: {directory_path} ({len(file_paths)} files)")
             
             results = {
                 "directory_path": directory_path,
@@ -334,9 +334,9 @@ class MultimodalKnowledgeProcessor:
                 "success": False
             }
             
-            # 处理每个文件
+            # Process each file
             for i, file_path in enumerate(file_paths, 1):
-                logger.info(f"🔄 处理 {i}/{len(file_paths)}: {Path(file_path).name}")
+                logger.info(f"🔄 Processing {i}/{len(file_paths)}: {Path(file_path).name}")
                 
                 result = self.process_file(
                     file_path, 
@@ -354,11 +354,11 @@ class MultimodalKnowledgeProcessor:
             
             results["success"] = results["successful_count"] > 0
             
-            logger.info(f"✅ 目录处理完成: {results['successful_count']}/{results['total_files']} 成功")
+            logger.info(f"✅ Directory processing completed: {results['successful_count']}/{results['total_files']} successful")
             return results
             
         except Exception as e:
-            logger.error(f"❌ 目录处理失败 {directory_path}: {str(e)}")
+            logger.error(f"❌ Directory processing failed {directory_path}: {str(e)}")
             return {
                 "directory_path": directory_path,
                 "total_files": 0,
@@ -370,7 +370,7 @@ class MultimodalKnowledgeProcessor:
             }
     
     def get_processing_statistics(self, results: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """获取处理统计信息"""
+        """Get processing statistics"""
         stats = {
             "total_files": len(results),
             "successful_files": sum(1 for r in results if r["success"]),
@@ -381,15 +381,15 @@ class MultimodalKnowledgeProcessor:
         }
         
         for result in results:
-            # 统计文件类型
+            # Count file types
             file_type = result.get("file_type", "unknown")
             stats["file_types"][file_type] = stats["file_types"].get(file_type, 0) + 1
             
-            # 统计内容长度
+            # Count content length
             if result["success"] and result["extracted_content"]:
                 stats["total_content_length"] += len(result["extracted_content"])
             
-            # 统计有总结的文件
+            # Count files with summaries
             if result.get("summary"):
                 stats["files_with_summaries"] += 1
         

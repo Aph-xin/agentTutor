@@ -9,7 +9,7 @@ from src.llm.multimodal import MultimodalClient
 logger = logging.getLogger(__name__)
 
 class OCRProcessor:
-    """OCR处理器，支持多种图片格式的文字提取"""
+    """OCR processor supporting text extraction from multiple image formats"""
     
     def __init__(
         self, 
@@ -20,11 +20,11 @@ class OCRProcessor:
         self.multimodal_client = multimodal_client
         self.language = language
         
-        # 设置Tesseract路径（Windows用户可能需要）
+        # Set Tesseract path (Windows users may need this)
         if tesseract_path:
             pytesseract.pytesseract.tesseract_cmd = tesseract_path
         
-        # 支持的图片格式
+        # Supported image formats
         self.supported_formats = {'.jpg', '.jpeg', '.png', '.bmp', '.tiff', '.gif', '.webp'}
     
     def extract_text_from_image(
@@ -33,9 +33,9 @@ class OCRProcessor:
         use_multimodal: bool = True,
         confidence_threshold: int = 30
     ) -> Dict[str, Any]:
-        """从图片中提取文字"""
+        """Extract text from image"""
         try:
-            # 验证文件
+            # Validate file
             if not os.path.exists(image_path):
                 raise FileNotFoundError(f"Image file not found: {image_path}")
             
@@ -52,34 +52,34 @@ class OCRProcessor:
                 "error": None
             }
             
-            # 优先使用多模态模型
+            # Prioritize multimodal model
             if use_multimodal and self.multimodal_client:
                 try:
-                    logger.info(f"🔍 使用多模态模型提取文字: {image_path}")
+                    logger.info(f"🔍 Using multimodal model to extract text: {image_path}")
                     extracted_text = self.multimodal_client.extract_text_from_image(image_path)
                     result.update({
                         "extracted_text": extracted_text,
-                        "confidence": 0.9,  # 多模态模型通常更准确
+                        "confidence": 0.9,  # Multimodal models are usually more accurate
                         "method": "multimodal",
                         "success": True
                     })
-                    logger.info(f"✅ 多模态OCR成功: {len(extracted_text)} 字符")
+                    logger.info(f"✅ Multimodal OCR successful: {len(extracted_text)} characters")
                     return result
                 except Exception as e:
-                    logger.warning(f"⚠️ 多模态OCR失败，回退到Tesseract: {str(e)}")
+                    logger.warning(f"⚠️ Multimodal OCR failed, falling back to Tesseract: {str(e)}")
             
-            # 回退到Tesseract OCR
-            logger.info(f"🔍 使用Tesseract提取文字: {image_path}")
+            # Fallback to Tesseract OCR
+            logger.info(f"🔍 Using Tesseract to extract text: {image_path}")
             image = Image.open(image_path)
             
-            # 获取详细OCR数据
+            # Get detailed OCR data
             ocr_data = pytesseract.image_to_data(
                 image, 
                 lang=self.language, 
                 output_type=pytesseract.Output.DICT
             )
             
-            # 提取文字和置信度
+            # Extract text and confidence
             texts = []
             confidences = []
             
@@ -95,16 +95,16 @@ class OCRProcessor:
             
             result.update({
                 "extracted_text": extracted_text,
-                "confidence": avg_confidence / 100.0,  # 转换为0-1范围
+                "confidence": avg_confidence / 100.0,  # Convert to 0-1 range
                 "method": "tesseract",
                 "success": len(extracted_text) > 0
             })
             
-            logger.info(f"✅ Tesseract OCR完成: {len(extracted_text)} 字符, 置信度: {avg_confidence:.1f}%")
+            logger.info(f"✅ Tesseract OCR completed: {len(extracted_text)} characters, confidence: {avg_confidence:.1f}%")
             return result
             
         except Exception as e:
-            logger.error(f"❌ OCR处理失败 {image_path}: {str(e)}")
+            logger.error(f"❌ OCR processing failed {image_path}: {str(e)}")
             return {
                 "file_path": image_path,
                 "extracted_text": "",
@@ -120,13 +120,13 @@ class OCRProcessor:
         use_multimodal: bool = True,
         confidence_threshold: int = 30
     ) -> List[Dict[str, Any]]:
-        """批量提取图片文字"""
+        """Batch extract text from images"""
         results = []
         
-        logger.info(f"📚 开始批量OCR处理: {len(image_paths)} 个文件")
+        logger.info(f"📚 Starting batch OCR processing: {len(image_paths)} files")
         
         for i, image_path in enumerate(image_paths, 1):
-            logger.info(f"🔄 处理 {i}/{len(image_paths)}: {os.path.basename(image_path)}")
+            logger.info(f"🔄 Processing {i}/{len(image_paths)}: {os.path.basename(image_path)}")
             
             result = self.extract_text_from_image(
                 image_path, 
@@ -135,9 +135,9 @@ class OCRProcessor:
             )
             results.append(result)
         
-        # 统计结果
+        # Count results
         successful = sum(1 for r in results if r["success"])
-        logger.info(f"✅ 批量OCR完成: {successful}/{len(image_paths)} 成功")
+        logger.info(f"✅ Batch OCR completed: {successful}/{len(image_paths)} successful")
         
         return results
     
@@ -148,12 +148,12 @@ class OCRProcessor:
         use_multimodal: bool = True,
         confidence_threshold: int = 30
     ) -> List[Dict[str, Any]]:
-        """从目录中提取所有图片的文字"""
+        """Extract text from all images in directory"""
         directory = Path(directory_path)
         if not directory.exists():
             raise FileNotFoundError(f"Directory not found: {directory_path}")
         
-        # 查找所有图片文件
+        # Find all image files
         image_files = []
         pattern = "**/*" if recursive else "*"
         
@@ -163,7 +163,7 @@ class OCRProcessor:
         
         image_paths = [str(f) for f in image_files]
         
-        logger.info(f"📁 在目录 {directory_path} 中找到 {len(image_paths)} 个图片文件")
+        logger.info(f"📁 Found {len(image_paths)} image files in directory {directory_path}")
         
         return self.batch_extract_text(
             image_paths, 
@@ -172,7 +172,7 @@ class OCRProcessor:
         )
     
     def get_image_info(self, image_path: str) -> Dict[str, Any]:
-        """获取图片基本信息"""
+        """Get basic image information"""
         try:
             with Image.open(image_path) as img:
                 return {
@@ -189,28 +189,28 @@ class OCRProcessor:
             return {"file_path": image_path, "error": str(e)}
     
     def preprocess_image(self, image_path: str, output_path: str = None) -> str:
-        """预处理图片以提高OCR效果"""
+        """Preprocess image to improve OCR effectiveness"""
         try:
             with Image.open(image_path) as img:
-                # 转换为RGB模式
+                # Convert to RGB mode
                 if img.mode != 'RGB':
                     img = img.convert('RGB')
                 
-                # 调整大小（如果图片太大）
+                # Resize if image is too large
                 max_size = 2000
                 if max(img.size) > max_size:
                     ratio = max_size / max(img.size)
                     new_size = (int(img.width * ratio), int(img.height * ratio))
                     img = img.resize(new_size, Image.Resampling.LANCZOS)
                 
-                # 保存处理后的图片
+                # Save processed image
                 if output_path is None:
                     output_path = str(Path(image_path).with_suffix('.processed.jpg'))
                 
                 img.save(output_path, 'JPEG', quality=95)
-                logger.info(f"✅ 图片预处理完成: {output_path}")
+                logger.info(f"✅ Image preprocessing completed: {output_path}")
                 return output_path
                 
         except Exception as e:
-            logger.error(f"图片预处理失败 {image_path}: {str(e)}")
+            logger.error(f"Image preprocessing failed {image_path}: {str(e)}")
             return image_path
