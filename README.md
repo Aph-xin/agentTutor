@@ -19,10 +19,6 @@ AgentTutor includes five key modules and learner profile environment:
 - **Knowledge & Experience Memory**: Maintains comprehensive learning profiles and knowledge bases
 -  **Learner Profile Environment**: A dynamic environment that simulates personalized learning scenarios
 
-## Research Paper
-
-For detailed methodology, experimental results, and theoretical foundations, please refer to the supplementary materials in the `supplementary_materials_agentTutor.pdf`.
-
 ## Model Training
 
 The system includes a pre-trained dpo model in the `model/` directory. This model is trained using the methodology described in [TutorBot-DPO](https://github.com/umass-ml4ed/tutorbot-dpo).
