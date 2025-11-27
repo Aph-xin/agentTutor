@@ -63,7 +63,8 @@ Thumbs.db
 .env
 
 # Logs
-log_old
+log_old/
+log/
 
 # Data files
 *.jsonl
